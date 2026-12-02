@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Profile Viewer</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@2.4.0/dist/purify.min.js"></script>
+  <style>
+  /* =========================================================
+     設定層(1): デザイントークン — 色・余白・角丸はここだけ
+     ========================================================= */
+  :root{
+    --nv-bg:#ffffff; --nv-page:#f7f7f5;
+    --nv-text:#37352f; --nv-text-2:#787774; --nv-text-3:#9b9a97;
+    --nv-border:#e9e9e7; --nv-border-strong:#dcdbd8;
+    --nv-hover:#f1f1ef; --nv-sel:#e7effb; --nv-accent:#2383e2;
+    --radius:6px;
+    --font:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Kaku Gothic ProN','Noto Sans JP',Meiryo,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:var(--font);background:var(--nv-page);color:var(--nv-text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  [v-cloak]{display:none}
+  button{font-family:inherit}
+
+  /* ダッシュボード骨格 */
+  .nv-app{display:flex;height:100vh;overflow:hidden}
+  .nv-sidebar{width:250px;flex:none;background:var(--nv-bg);border-right:1px solid var(--nv-border);
+    padding:18px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
+  .nv-brand{font-size:18px;font-weight:600;padding:0 6px}
+  .nv-brand .s{display:block;font-size:11px;color:var(--nv-text-3);font-weight:400;margin-top:2px}
+  .nv-nav{display:flex;flex-direction:column;gap:2px}
+  .nv-navbtn{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;border:none;background:none;
+    cursor:pointer;font-size:14px;color:var(--nv-text-2);text-align:left}
+  .nv-navbtn:hover{background:var(--nv-hover);color:var(--nv-text)}
+  .nv-navbtn.active{background:var(--nv-sel);color:var(--nv-text);font-weight:500}
+  .nv-filters{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--nv-border);padding-top:16px}
+  .nv-fl-title{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--nv-text-3);text-transform:uppercase}
+  .nv-fl label{display:block;font-size:11px;color:var(--nv-text-3);margin-bottom:4px}
+  .nv-fl input,.nv-fl select{width:100%;height:34px;padding:0 10px;border:1px solid var(--nv-border);border-radius:var(--radius);
+    background:var(--nv-bg);font-size:13px;color:var(--nv-text);font-family:inherit;outline:none}
+  .nv-fl input:focus,.nv-fl select:focus{border-color:var(--nv-accent)}
+  .nv-reset{height:32px;border:1px solid var(--nv-border);border-radius:var(--radius);background:var(--nv-bg);
+    color:var(--nv-text-2);cursor:pointer;font-size:13px}
+  .nv-reset:hover{background:var(--nv-hover);color:var(--nv-text)}
+  /* 複数選択フィルタ */
+  .nv-ms{position:relative}
+  .nv-ms-btn{width:100%;height:34px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--nv-border);border-radius:var(--radius);background:var(--nv-bg);font-size:13px;color:var(--nv-text);font-family:inherit;cursor:pointer;text-align:left}
+  .nv-ms-btn.active{border-color:var(--nv-accent)}
+  .nv-ms-sum{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nv-ms-sum.ph{color:var(--nv-text-3)}
+  .nv-ms-btn .nv-ms-caret{color:var(--nv-text-3);font-size:10px;flex:none}
+  .nv-ms-pop{margin-top:4px;background:var(--nv-bg);border:1px solid var(--nv-border);border-radius:8px;padding:4px;max-height:230px;overflow:auto}
+  .nv-ms .nv-ms-opt{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:6px 8px;border-radius:5px;border:none;background:none;font-size:13px;color:var(--nv-text);cursor:pointer;text-align:left}
+  .nv-ms .nv-ms-opt:hover{background:var(--nv-hover)}
+  .nv-ms .nv-ms-opt.clear{color:var(--nv-text-2);border-bottom:1px solid var(--nv-border);border-radius:0;margin-bottom:4px}
+  .nv-ms .nv-ms-opt input{flex:none;margin:0;width:16px;height:16px;padding:0;border:1px solid var(--nv-border-strong);border-radius:3px}
+  .nv-ms .nv-ms-opt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nv-ms-empty{padding:8px;color:var(--nv-text-3);font-size:12px}
+
+  .nv-main{flex:1;overflow-y:auto;padding:22px 26px 90px}
+  .nv-main-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .nv-vtitle{font-size:20px;font-weight:600}
+  .nv-vsub{font-size:12px;color:var(--nv-text-3);margin-top:1px}
+  .nv-sort{display:flex;align-items:center;gap:6px}
+  .nv-sort label{font-size:12px;color:var(--nv-text-3)}
+  .nv-sort select{height:32px;padding:0 8px;border:1px solid var(--nv-border);border-radius:var(--radius);
+    background:var(--nv-bg);font-size:13px;color:var(--nv-text);font-family:inherit;outline:none}
+  .nv-count{font-size:12px;color:var(--nv-text-3)}
+
+  /* 行リスト */
+  .nv-list{background:var(--nv-bg);border:1px solid var(--nv-border);border-radius:8px;overflow:hidden}
+  .nv-group-head{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--nv-page);
+    border-bottom:1px solid var(--nv-border);font-size:12px;color:var(--nv-text-2);font-weight:500;cursor:pointer}
+  .nv-group-head .chev{transition:transform .15s;font-size:10px;color:var(--nv-text-3)}
+  .nv-row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--nv-border);cursor:pointer}
+  .nv-row:last-child{border-bottom:none}
+  .nv-row:hover{background:var(--nv-hover)}
+  .nv-row.sel{background:var(--nv-sel)}
+  .nv-name{font-weight:500;white-space:nowrap}
+  .nv-role{font-size:12px;color:var(--nv-text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nv-spacer{flex:1}
+  .nv-empty{padding:40px;text-align:center;color:var(--nv-text-3)}
+
+  .nv-av{flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:500;overflow:hidden;background:#e7e6e3;color:#5f5e5a}
+  .nv-av img{width:100%;height:100%;object-fit:cover}
+  .nv-tag{display:inline-flex;align-items:center;font-size:11px;line-height:1;padding:3px 8px;border-radius:20px;white-space:nowrap}
+  .nv-tags{display:flex;gap:5px;flex-wrap:wrap}
+
+  /* 組織図: 埋め込みカスケード */
+  .nv-card{background:var(--nv-bg);border:1px solid var(--nv-border);border-radius:8px;padding:14px 16px}
+  .nv-tree{overflow-x:auto;overflow-y:hidden}
+  .nv-tree-inner{position:relative}
+  .nv-tree-inner svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+  .nv-node{position:absolute;background:var(--nv-bg);border:1px solid var(--nv-border-strong);border-radius:8px;
+    padding:7px 10px;display:flex;align-items:center;gap:9px;cursor:pointer}
+  .nv-node:hover{border-color:var(--nv-accent);box-shadow:0 2px 8px rgba(35,131,226,.12)}
+  .nv-node .nn-name{font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+  .nv-node .nn-name{display:flex;align-items:center;gap:6px;min-width:0}
+  .nv-node .nn-name>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .nv-node .nn-role{display:block;font-size:11px;color:var(--nv-text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* プロジェクト・会社: インデント式ツリー */
+  .nv-cards{display:flex;flex-direction:column;gap:14px}
+  .nv-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .nv-card-title{font-size:16px;font-weight:600}
+  .nv-card-meta{font-size:12px;color:var(--nv-text-3);text-align:right;white-space:nowrap}
+  .nv-irow{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:6px;cursor:pointer}
+  .nv-irow:hover{background:var(--nv-hover)}
+  .nv-chev{width:15px;flex:none;text-align:center;font-size:10px;color:var(--nv-text-3);cursor:pointer;transition:transform .15s}
+  .nv-chev.sp{cursor:default}
+  .nv-ikids{margin-left:17px;border-left:1px solid var(--nv-border);padding-left:5px}
+
+  /* サイドピーク */
+  .nv-overlay{position:fixed;inset:0;background:rgba(15,15,15,.28);z-index:40}
+  .nv-peek{position:fixed;top:0;right:0;height:100%;width:400px;max-width:94vw;background:var(--nv-bg);
+    border-left:1px solid var(--nv-border);z-index:50;display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(15,15,15,.06)}
+  .nv-peek.full{width:860px}
+  .nv-peek-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--nv-border);color:var(--nv-text-3);font-size:13px}
+  .nv-peek-bar .g{flex:1}
+  .nv-iconbtn{border:none;background:none;cursor:pointer;color:var(--nv-text-3);width:28px;height:28px;border-radius:5px;font-size:15px}
+  .nv-iconbtn:hover{background:var(--nv-hover);color:var(--nv-text)}
+  .nv-peek-body{padding:24px 22px;overflow:auto}
+  .nv-peek-name{font-size:22px;font-weight:600;letter-spacing:-.01em}
+  .nv-peek-role{font-size:14px;color:var(--nv-text-2);margin-top:2px}
+  .nv-props{margin:18px 0 6px}
+  .nv-prop{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--nv-border);font-size:13px}
+  .nv-prop:last-child{border-bottom:1px solid var(--nv-border)}
+  .nv-prop .k{color:var(--nv-text-3);width:88px;flex:none}
+  .nv-prop .v{color:var(--nv-text)}
+  .nv-sec-label{font-size:12px;color:var(--nv-text-3);margin:20px 0 8px}
+  .nv-page{color:var(--nv-text);font-size:15px;line-height:1.7}
+  .nv-page h1{font-size:20px;font-weight:600;margin:1.2rem 0 .5rem}
+  .nv-page h2{font-size:16px;font-weight:600;margin:1.1rem 0 .4rem}
+  .nv-page h3{font-size:14px;font-weight:600;margin:.9rem 0 .3rem;color:var(--nv-text-2)}
+  .nv-page p{margin:.3rem 0}
+  .nv-page ul{padding-left:1.2rem;margin:.3rem 0}
+  .nv-page table{width:100%;border-collapse:collapse;margin:.5rem 0;font-size:13px}
+  .nv-page th,.nv-page td{border:1px solid var(--nv-border);padding:6px 9px;text-align:left}
+  .nv-page th{background:var(--nv-page);font-weight:500}
+
+  /* 編集機能 */
+  .nv-headright{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .nv-modepill{border:1px solid var(--nv-border);background:var(--nv-bg);border-radius:20px;height:30px;padding:0 14px;cursor:pointer;font-size:13px;color:var(--nv-text-2)}
+  .nv-modepill:hover{background:var(--nv-hover)}
+  .nv-modepill.on{background:#e7f0f9;border-color:#bcd9f5;color:#1a5aa0;font-weight:500}
+  .nv-newbtn{border:1px solid var(--nv-accent);background:var(--nv-accent);color:#fff;border-radius:6px;height:30px;padding:0 12px;cursor:pointer;font-size:13px}
+  .nv-newbtn:hover{background:#1a72cc}
+  .nv-textbtn{border:none;background:none;cursor:pointer;font-size:13px;color:var(--nv-text-2);padding:4px 8px;border-radius:5px}
+  .nv-textbtn:hover{background:var(--nv-hover);color:var(--nv-text)}
+  .nv-textbtn.primary{color:var(--nv-accent);font-weight:500}
+  .nv-textbtn:disabled{color:var(--nv-text-3);cursor:default}
+  .nv-efield{margin-bottom:14px}
+  .nv-elabel,.nv-efield label{display:block;font-size:12px;color:var(--nv-text-3);margin-bottom:5px}
+  .nv-efield input{width:100%;height:34px;padding:0 10px;border:1px solid var(--nv-border);border-radius:6px;font-size:13px;font-family:inherit;outline:none}
+  .nv-efield input:focus{border-color:var(--nv-accent)}
+  .nv-textarea{width:100%;min-height:340px;padding:12px;border:1px solid var(--nv-border);border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;color:var(--nv-text);outline:none;resize:vertical}
+  .nv-textarea:focus{border-color:var(--nv-accent)}
+  .nv-filebtn{display:inline-flex;align-items:center;height:32px;padding:0 12px;border:1px solid var(--nv-border);border-radius:6px;cursor:pointer;font-size:13px;color:var(--nv-text-2)}
+  .nv-filebtn:hover{background:var(--nv-hover)}
+  .nv-delbtn{margin-top:22px;width:100%;height:36px;border:1px solid #e6b4b0;background:#fdf2f1;color:#a3312a;border-radius:6px;cursor:pointer;font-size:13px}
+  .nv-delbtn:hover{background:#fbe8e6}
+  .nv-ederr{background:#fdf2f1;border:1px solid #e6b4b0;color:#a3312a;border-radius:6px;padding:8px 10px;font-size:13px;margin-bottom:12px}
+  .nv-pwmodal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center}
+  .nv-pwbox{position:relative;z-index:50;background:var(--nv-bg);border:1px solid var(--nv-border);border-radius:10px;padding:22px;width:320px;box-shadow:0 12px 40px rgba(15,15,15,.16)}
+  .nv-pwbox h3{margin:0 0 4px;font-size:15px}
+  .nv-pwbox p{margin:0 0 14px;font-size:12px;color:var(--nv-text-3)}
+  .nv-pwbox input{width:100%;height:36px;padding:0 10px;border:1px solid var(--nv-border);border-radius:6px;font-size:14px;outline:none;font-family:inherit}
+  .nv-pwbox input:focus{border-color:var(--nv-accent)}
+  .nv-pwrow{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+  .nv-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:#2c2c2a;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+  .nv-toast.error{background:#a3312a}
+  /* 構造化フォーム */
+  .nv-seg{display:inline-flex;border:1px solid var(--nv-border);border-radius:8px;overflow:hidden;margin-bottom:14px}
+  .nv-seg button{border:none;background:var(--nv-bg);padding:6px 16px;font-size:13px;color:var(--nv-text-2);cursor:pointer}
+  .nv-seg button.on{background:var(--nv-sel);color:#1a5aa0;font-weight:500}
+  .nv-frow{display:flex;gap:10px}
+  .nv-frow>.nv-efield{flex:1;min-width:0}
+  .nv-fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .nv-fgrid>.nv-efield{min-width:0}
+  .nv-efield select{width:100%;height:34px;padding:0 8px;border:1px solid var(--nv-border);border-radius:6px;font-size:13px;font-family:inherit;background:var(--nv-bg);color:var(--nv-text);outline:none}
+  .nv-efield select:focus{border-color:var(--nv-accent)}
+  .nv-efgroup{margin:4px 0 14px;border:1px solid var(--nv-border);border-radius:8px;padding:10px}
+  .nv-efgroup-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12px;color:var(--nv-text-3);font-weight:600}
+  .nv-addbtn{border:1px dashed var(--nv-border-strong);background:none;border-radius:6px;padding:3px 10px;font-size:12px;color:var(--nv-text-2);cursor:pointer}
+  .nv-addbtn:hover{background:var(--nv-hover)}
+  .nv-erow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+  .nv-erow input,.nv-erow select{height:32px;border:1px solid var(--nv-border);border-radius:6px;padding:0 8px;font-size:13px;font-family:inherit;background:var(--nv-bg);color:var(--nv-text);outline:none;min-width:0}
+  .nv-erow input:focus,.nv-erow select:focus{border-color:var(--nv-accent)}
+  .nv-erow>input:first-child{flex:2}
+  .nv-erow>input:nth-child(2){flex:1}
+  .nv-erow>select{flex:1.5}
+  .nv-rmbtn{flex:none;width:28px;height:28px;border:none;background:none;color:var(--nv-text-3);cursor:pointer;border-radius:5px;font-size:13px}
+  .nv-rmbtn:hover{background:#fbe8e6;color:#a3312a}
+  .nv-ehint{font-size:12px;color:var(--nv-text-3);padding:4px 2px}
+  .nv-req{display:inline-block;margin-left:6px;font-size:10px;font-weight:600;color:#a3312a;background:#fbe8e6;border-radius:4px;padding:1px 6px;vertical-align:1px}
+  .nv-opt{display:inline-block;margin-left:6px;font-size:10px;color:var(--nv-text-3);background:var(--nv-hover);border-radius:4px;padding:1px 6px;vertical-align:1px}
+
+  /* 要員状況: 月×人マトリクス */
+  .cap-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .cap-nav{display:flex;align-items:center;gap:6px}
+  .cap-range{font-size:14px;font-weight:600;min-width:150px;text-align:center}
+  .cap-opts{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .cap-opts label{font-size:12px;color:var(--nv-text-3);display:flex;align-items:center;gap:6px}
+  .cap-opts select{height:32px;padding:0 8px;border:1px solid var(--nv-border);border-radius:var(--radius);background:var(--nv-bg);font-size:13px;color:var(--nv-text);font-family:inherit;outline:none}
+  .cap-wrap{background:var(--nv-bg);border:1px solid var(--nv-border);border-radius:8px;overflow:auto;max-height:calc(100vh - 220px)}
+  .cap-table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+  .cap-table th,.cap-table td{border-bottom:1px solid var(--nv-border);border-right:1px solid var(--nv-border)}
+  .cap-table thead th{position:sticky;top:0;z-index:2;background:var(--nv-page);padding:8px 10px;font-weight:500;color:var(--nv-text-2);white-space:nowrap;text-align:center}
+  .cap-table thead th.cap-name-h{text-align:left;left:0;z-index:3}
+  .cap-name{position:sticky;left:0;z-index:1;background:var(--nv-bg);padding:7px 10px;cursor:pointer;white-space:nowrap;min-width:190px;vertical-align:top}
+  .cap-name:hover{background:var(--nv-hover)}
+  .cap-name-inner{display:flex;align-items:center;gap:8px}
+  .cap-caplabel{margin-left:auto;font-size:11px;color:var(--nv-text-3)}
+  .cap-cell{padding:6px 8px;vertical-align:top;min-width:120px}
+  .cap-nums{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .cap-total{font-weight:600;font-size:14px}
+  .cap-avail{font-size:11px;color:var(--nv-text-2)}
+  .cap-avail.over{color:#a3312a;font-weight:600}
+  .cap-parts{margin-top:4px;display:flex;flex-direction:column;gap:2px}
+  .cap-part{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--nv-text-2)}
+  .cap-part-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cap-part-eff{flex:none;color:var(--nv-text-3)}
+  .cap-none{color:var(--nv-text-3)}
+
+  /* MBTI 3D */
+  .nv-warn{background:#fdf6e3;border:1px solid #f0e3b8;border-radius:8px;padding:12px 14px;font-size:13px;color:#7a5b12;margin-bottom:14px}
+  .mbti3d-panel{background:var(--nv-bg);border:1px solid var(--nv-border);border-radius:8px;overflow:hidden}
+  .mbti3d-controls{display:grid;gap:16px;padding:16px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));border-bottom:1px solid var(--nv-border);font-size:13px;color:var(--nv-text-2)}
+  .mbti3d-controls .lbl{font-weight:500;color:var(--nv-text);margin-bottom:8px}
+  .mbti3d-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:132px}
+  .mbti3d-pad button,.mbti3d-preset button{border:1px solid var(--nv-border);background:var(--nv-bg);border-radius:5px;padding:5px;cursor:pointer;font-size:13px;color:var(--nv-text-2)}
+  .mbti3d-pad button:hover,.mbti3d-preset button:hover{background:var(--nv-hover)}
+  .mbti3d-preset{display:flex;flex-wrap:wrap;gap:6px}
+  .mbti3d-stage{position:relative;height:640px;perspective:1250px;overflow:hidden;touch-action:none;background:linear-gradient(180deg,var(--nv-page) 0%,var(--nv-bg) 100%)}
+  .mbti3d-scene{position:absolute;left:50%;top:53%;width:440px;height:440px;transform-style:preserve-3d;transition:transform .2s ease}
+  .mbti3d-cube{position:absolute;left:0;top:0;width:440px;height:440px;transform-style:preserve-3d;transform:translate(-50%,-50%)}
+  .mbti3d-plane{position:absolute;left:50%;top:50%;width:440px;height:440px;border:1px solid rgba(148,163,184,.35);background:rgba(255,255,255,.18);transform-style:preserve-3d}
+  .mbti3d-plane.xy{transform:translate(-50%,-50%) translateZ(0)}
+  .mbti3d-plane.xz{transform:translate(-50%,-50%) rotateX(90deg)}
+  .mbti3d-plane.yz{transform:translate(-50%,-50%) rotateY(90deg)}
+  .mbti3d-axis{position:absolute;left:50%;top:50%;transform-style:preserve-3d;background:#c7c6c1;opacity:.9}
+  .mbti3d-axis.x{width:440px;height:2px;transform:translate(-50%,-50%) translateZ(0)}
+  .mbti3d-axis.y{width:2px;height:440px;transform:translate(-50%,-50%) translateZ(0)}
+  .mbti3d-axis.z{width:2px;height:440px;transform:translate(-50%,-50%) rotateX(90deg)}
+  .mbti3d-point{position:absolute;left:50%;top:50%;transform-style:preserve-3d;min-width:120px;text-align:center;line-height:1.1}
+  .mbti3d-point .ball{display:inline-flex;width:16px;height:16px;border-radius:9999px;border:3px solid #dbe6f5;background:var(--nv-accent);box-shadow:0 2px 10px rgba(35,131,226,.3)}
+  .mbti3d-point.extrovert .ball{border-color:#f6dede;background:#d8613c;box-shadow:0 2px 10px rgba(216,97,60,.3)}
+  .mbti3d-label{margin-top:.25rem;border:1px solid var(--nv-border);border-radius:.6rem;background:rgba(255,255,255,.96);box-shadow:0 1px 6px rgba(15,23,42,.1);padding:.3rem .45rem;font-size:.72rem;display:inline-block}
+  .mbti3d-corner-label,.mbti3d-axis-end-label{position:absolute;font-size:.72rem;font-weight:600;background:rgba(255,255,255,.92);border-radius:9999px;padding:.18rem .5rem;box-shadow:0 1px 4px rgba(15,23,42,.08);white-space:nowrap}
+  .mbti3d-axis-end-label{left:50%;top:50%}
+  .mbti3d-legend{position:absolute;left:16px;top:16px;z-index:10;background:rgba(255,255,255,.92);border:1px solid var(--nv-border);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--nv-text-2)}
+  .mbti3d-axis-label-x{color:#6d4bd0;border:1px solid #d7ccf6}
+  .mbti3d-axis-label-y{color:#0f8a63;border:1px solid #b5e6d3}
+  .mbti3d-axis-label-z{color:#c07a10;border:1px solid #f3e0b0}
+  </style>
+</head>
+<body>
+  <div id="app">
+  <div class="nv-app" v-cloak>
+    <!-- サイドバー -->
+    <aside class="nv-sidebar">
+      <div class="nv-brand">Profile Viewer<span class="s">最終更新 {{ lastUpdated }}</span></div>
+      <nav class="nv-nav">
+        <button class="nv-navbtn" :class="{active:view==='list'}" @click="view='list'">メンバー一覧</button>
+        <button class="nv-navbtn" :class="{active:view==='org'}" @click="view='org'">組織図</button>
+        <button class="nv-navbtn" :class="{active:view==='projects'}" @click="view='projects'">プロジェクト</button>
+        <button class="nv-navbtn" :class="{active:view==='capacity'}" @click="view='capacity'">要員状況</button>
+        <button class="nv-navbtn" :class="{active:view==='companies'}" @click="view='companies'">会社</button>
+        <button class="nv-navbtn" :class="{active:view==='mbti'}" @click="view='mbti'">MBTIマッピング</button>
+      </nav>
+      <div class="nv-filters" v-if="members.length">
+        <div class="nv-fl-title">フィルタ</div>
+        <div class="nv-fl"><label>検索</label><input v-model.trim="q" type="search" placeholder="名前・メール・ロール・MBTI"></div>
+        <div class="nv-fl"><label>会社</label><multi-filter :options="companyOptions" v-model="fCompany"></multi-filter></div>
+        <div class="nv-fl"><label>配属</label><multi-filter :options="assignmentOptions" v-model="fAssignment"></multi-filter></div>
+        <div class="nv-fl"><label>プロジェクト</label><multi-filter :options="projectOptions" v-model="fProject"></multi-filter></div>
+        <div class="nv-fl"><label>ランク（一層）</label><select v-model="fRank1"><option value="">すべて</option><option v-for="o in rankTier1" :key="o" :value="o">{{ o }}</option></select></div>
+        <div class="nv-fl"><label>ランク（二層）</label><select v-model="fRank2"><option value="">すべて</option><option v-for="o in rankTier2" :key="o" :value="o">{{ o }}</option></select></div>
+        <div class="nv-fl"><label>グレード</label><select v-model="fGrade"><option value="">すべて</option><option v-for="o in rankGrade" :key="o" :value="o">{{ o }}</option></select></div>
+        <div class="nv-fl" v-if="certOptions.length"><label>資格</label><select v-model="fCert"><option value="">すべて</option><option v-for="n in certOptions" :key="n" :value="n">{{ n }}</option></select></div>
+        <div class="nv-fl" v-if="view==='list'"><label>グループ</label><select v-model="groupBy"><option value="">なし</option><option value="company">会社</option><option value="assignment">配属</option></select></div>
+        <button class="nv-reset" @click="resetFilters">フィルタ解除</button>
+      </div>
+    </aside>
+
+    <!-- メイン -->
+    <main class="nv-main">
+      <div v-if="error" style="color:#b3261e;margin-bottom:12px">{{ error }}</div>
+      <div v-if="members.length===0 && !error" class="nv-empty">メンバーを読み込んでいます…</div>
+
+      <div v-if="members.length" class="nv-main-head">
+        <div>
+          <div class="nv-vtitle">{{ viewTitle }}</div>
+          <div class="nv-vsub" v-if="view==='mbti'">X=柔軟↔計画 / Y=抽象↔具体 / Z=共感↔論理・色はI/E</div>
+        </div>
+        <div class="nv-headright">
+          <div class="nv-sort" v-if="view==='list'">
+            <label>並び替え</label>
+            <select v-model="sortBy">
+              <option value="name">名前</option>
+              <option value="company">会社</option>
+              <option value="tenure">配属歴が長い順</option>
+              <option value="mbti">MBTI</option>
+            </select>
+          </div>
+          <span class="nv-count" v-if="view!=='mbti'">{{ filtered.length }} / {{ members.length }} 名</span>
+          <span class="nv-count" v-else>入力済み {{ mbti3dPlot.length }} / {{ filtered.length }}</span>
+          <button v-if="editMode" class="nv-newbtn" @click="startNew">＋ 新規</button>
+          <button class="nv-modepill" :class="{on:editMode}" @click="toggleMode">{{ editMode ? '編集モード' : '閲覧モード' }}</button>
+        </div>
+      </div>
+
+      <!-- メンバー一覧 -->
+      <div v-if="view==='list' && members.length">
+        <div class="nv-list" v-if="filtered.length">
+          <template v-for="g in listGroups" :key="g.key">
+            <div v-if="g.name!==null" class="nv-group-head" @click="toggleGroup(g.key)">
+              <span class="chev" :style="{transform: openGroups[g.key]!==false ? 'rotate(90deg)':'rotate(0)'}">▶</span>
+              <span>{{ g.name }}</span><span class="nv-spacer"></span><span style="color:var(--nv-text-3)">{{ g.members.length }}</span>
+            </div>
+            <template v-if="g.name===null || openGroups[g.key]!==false">
+              <div v-for="m in g.members" :key="m.id+g.key" class="nv-row" :class="{sel:selected&&selected.id===m.id}" @click="openPeek(m)">
+                <span class="nv-av" style="width:26px;height:26px"><img v-if="m.hasPhoto" :src="m.photo" @error="onImgErr($event,m)"><template v-else>{{ m.avatarText }}</template></span>
+                <span class="nv-name">{{ m.name }}</span>
+                <span class="nv-role">{{ m.freeText }}</span>
+                <span class="nv-spacer"></span>
+                <span class="nv-tags">
+                  <span v-if="m.mbti" class="nv-tag" :style="tagStyle(m.mbti)">{{ m.mbti }}</span>
+                  <span v-if="m.company" class="nv-tag" :style="tagStyle(m.company)">{{ m.company }}</span>
+                  <span v-for="an in m.assignmentNames" :key="an" class="nv-tag" :style="tagStyle(an)">{{ an }}</span>
+                </span>
+              </div>
+            </template>
+          </template>
+        </div>
+        <div v-else class="nv-empty">条件に一致するメンバーがいません。</div>
+      </div>
+
+      <!-- 組織図: カスケード -->
+      <div v-if="view==='org' && members.length" class="nv-card">
+        <cascade-tree :roots="orgRoots" :tag-style="tagStyle" :pick="openPeek"></cascade-tree>
+      </div>
+
+      <!-- プロジェクト: インデントツリー -->
+      <div v-if="view==='projects' && members.length">
+        <div class="cap-toolbar">
+          <div class="cap-nav">
+            <button class="nv-iconbtn" @click="shiftProj(-1)" title="前へ">‹</button>
+            <span class="cap-range">{{ projVisibleKeys[0] }} 〜 {{ projVisibleKeys[projVisibleKeys.length-1] }}</span>
+            <button class="nv-iconbtn" @click="shiftProj(1)" title="次へ">›</button>
+            <button class="nv-textbtn" @click="projToNow">今月へ</button>
+          </div>
+          <div class="cap-opts">
+            <label>表示月数
+              <select v-model.number="projCount"><option :value="1">1ヶ月</option><option :value="3">3ヶ月</option><option :value="6">6ヶ月</option><option :value="12">12ヶ月</option></select>
+            </label>
+            <label><input type="checkbox" v-model="projOnlyActive" style="margin-right:4px">期間内に稼働があるメンバーのみ</label>
+          </div>
+        </div>
+        <div class="nv-cards" v-if="projectTrees.length">
+          <div v-for="p in projectTrees" :key="p.name" class="nv-card">
+            <div class="nv-card-head">
+              <div class="nv-card-title">{{ p.name }}</div>
+              <div class="nv-card-meta"><div>メンバー {{ p.count }}</div><div v-if="p.totalEffort">工数合計 {{ p.totalEffort }}人月<span style="color:var(--nv-text-3)">（{{ projVisibleKeys[0] }}〜{{ projVisibleKeys[projVisibleKeys.length-1] }}）</span></div></div>
+            </div>
+            <indent-node v-for="n in p.roots" :key="n._id" :node="n" :level="0" :tag-style="tagStyle" :pick="openPeek"></indent-node>
+          </div>
+        </div>
+        <div v-else class="nv-empty">該当するプロジェクトがありません。</div>
+      </div>
+
+      <!-- 要員状況: 月×人マトリクス -->
+      <div v-if="view==='capacity' && members.length">
+        <div class="cap-toolbar">
+          <div class="cap-nav">
+            <button class="nv-iconbtn" @click="shiftCap(-1)" title="前へ">‹</button>
+            <span class="cap-range">{{ visibleMonthKeys[0] }} 〜 {{ visibleMonthKeys[visibleMonthKeys.length-1] }}</span>
+            <button class="nv-iconbtn" @click="shiftCap(1)" title="次へ">›</button>
+            <button class="nv-textbtn" @click="capToNow">今月へ</button>
+          </div>
+          <div class="cap-opts">
+            <label>表示月数
+              <select v-model.number="capCount"><option :value="3">3ヶ月</option><option :value="6">6ヶ月</option><option :value="12">12ヶ月</option></select>
+            </label>
+            <label>並び替え
+              <select v-model="capSort"><option value="free">空き多い順</option><option value="busy">逼迫順</option><option value="name">名前</option></select>
+            </label>
+          </div>
+        </div>
+        <div class="cap-wrap" v-if="capRows.length">
+          <table class="cap-table">
+            <thead>
+              <tr><th class="cap-name-h">メンバー</th><th v-for="mk in visibleMonthKeys" :key="mk">{{ mk }}</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in capRows" :key="r.member.id">
+                <th class="cap-name" @click="openPeek(r.member)">
+                  <div class="cap-name-inner">
+                    <span class="nv-av" style="width:22px;height:22px"><img v-if="r.member.hasPhoto" :src="r.member.photo" @error="onImgErr($event,r.member)"><template v-else>{{ r.member.avatarText }}</template></span>
+                    <span>{{ r.member.name }}</span>
+                    <span class="cap-caplabel">上限 {{ fmt(r.member.capacity) }}</span>
+                  </div>
+                </th>
+                <td v-for="(c,ci) in r.cells" :key="ci" class="cap-cell" :style="capCellStyle(c)">
+                  <template v-if="c.total>0.001">
+                    <div class="cap-nums"><span class="cap-total">{{ fmt(c.total) }}</span><span class="cap-avail" :class="{over:c.avail<0}">空 {{ fmt(c.avail) }}</span></div>
+                    <div v-if="c.parts.length" class="cap-parts">
+                      <div v-for="(p,pi) in c.parts" :key="pi" class="cap-part"><span class="cap-part-name">{{ p.project }}</span><span class="cap-part-eff">{{ fmt(p.effort) }}</span></div>
+                    </div>
+                  </template>
+                  <span v-else class="cap-none">—</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="nv-empty">条件に一致するメンバーがいません。</div>
+      </div>
+
+      <!-- 会社: インデントツリー -->
+      <div v-if="view==='companies' && members.length" class="nv-cards">
+        <div v-for="c in companyTrees" :key="c.name" class="nv-card">
+          <div class="nv-card-head">
+            <div class="nv-card-title">{{ c.name }}</div>
+            <div class="nv-card-meta">メンバー {{ c.count }}</div>
+          </div>
+          <indent-node v-for="n in c.roots" :key="n._id" :node="n" :level="0" :tag-style="tagStyle" :pick="openPeek"></indent-node>
+        </div>
+      </div>
+
+      <!-- MBTIマッピング -->
+      <div v-if="view==='mbti' && members.length">
+        <div v-if="mbtiUnmapped.length" class="nv-warn">
+          <strong>MBTI未表示: {{ mbtiUnmapped.length }}名</strong>
+          <span v-for="m in mbtiUnmapped.slice(0,12)" :key="m.name" style="display:inline-block;margin-left:10px">{{ m.name }}（{{ m.reason }}）</span>
+          <span v-if="mbtiUnmapped.length>12">ほか {{ mbtiUnmapped.length-12 }}名</span>
+        </div>
+        <div class="mbti3d-panel">
+          <div class="mbti3d-controls">
+            <div><div class="lbl">視点</div><div class="mbti3d-pad">
+              <span></span><button @click="rotateMbti(-10,0)">↑</button><span></span>
+              <button @click="rotateMbti(0,-15)">←</button><button @click="resetMbti">戻す</button><button @click="rotateMbti(0,15)">→</button>
+              <span></span><button @click="rotateMbti(10,0)">↓</button><span></span></div></div>
+            <div><div class="lbl">プリセット</div><div class="mbti3d-preset">
+              <button @click="setMbti(-24,38)">斜め</button><button @click="setMbti(0,0)">正面</button><button @click="setMbti(65,35)">上から</button></div></div>
+            <div><div class="lbl">上下回転 {{ mbtiRotX }}°</div><input type="range" min="-75" max="75" v-model.number="mbtiRotX" style="width:100%">
+              <div class="lbl" style="margin-top:10px">左右回転 {{ mbtiRotY }}°</div><input type="range" min="-180" max="180" v-model.number="mbtiRotY" style="width:100%"></div>
+            <div><div class="lbl">凡例</div><div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
+              <span><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--nv-accent);vertical-align:-1px;margin-right:6px"></span>内向的（I）</span>
+              <span><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:#d8613c;vertical-align:-1px;margin-right:6px"></span>外向的（E）</span></div></div>
+          </div>
+          <div class="mbti3d-stage">
+            <div class="mbti3d-legend">
+              <div><strong>X:</strong> 柔軟・探索（P）↔ 計画・段取り（J）</div>
+              <div><strong>Y:</strong> 抽象・可能性（N）↔ 具体・実践（S）</div>
+              <div><strong>Z:</strong> 共感・価値観（F）↔ 論理・分析（T）</div>
+            </div>
+            <div class="mbti3d-scene" :style="{transform:'rotateX('+mbtiRotX+'deg) rotateY('+mbtiRotY+'deg)'}">
+              <div class="mbti3d-cube">
+                <div class="mbti3d-plane xy"></div><div class="mbti3d-plane xz"></div><div class="mbti3d-plane yz"></div>
+                <div class="mbti3d-axis x"></div><div class="mbti3d-axis y"></div><div class="mbti3d-axis z"></div>
+                <div class="mbti3d-axis-end-label mbti3d-axis-label-x" style="transform:translate3d(-238px,0,0) translate(-50%,-50%)">柔軟・探索（P）</div>
+                <div class="mbti3d-axis-end-label mbti3d-axis-label-x" style="transform:translate3d(238px,0,0) translate(-50%,-50%)">計画・段取り（J）</div>
+                <div class="mbti3d-axis-end-label mbti3d-axis-label-y" style="transform:translate3d(0,-238px,0) translate(-50%,-50%)">抽象・可能性（N）</div>
+                <div class="mbti3d-axis-end-label mbti3d-axis-label-y" style="transform:translate3d(0,238px,0) translate(-50%,-50%)">具体・実践（S）</div>
+                <div class="mbti3d-corner-label mbti3d-axis-label-z" style="left:42px;top:-10px;transform:translateZ(176px)">論理・分析（T）</div>
+                <div class="mbti3d-corner-label mbti3d-axis-label-z" style="left:42px;top:82px;transform:translateZ(-176px)">共感・価値観（F）</div>
+                <div v-for="p in mbti3dPlot" :key="p.id" class="mbti3d-point" :class="{extrovert:p.ei==='E'}"
+                     :style="{transform:'translate3d('+p.x+'px,'+p.y+'px,'+p.z+'px)'}" :title="p.name+'（'+p.mbti+'）'">
+                  <div class="ball"></div>
+                  <div class="mbti3d-label"><div style="font-weight:600">{{ p.name }}</div><div style="color:var(--nv-text-3)">{{ p.mbti }}</div></div>
+                </div>
+              </div>
+            </div>
+            <div v-if="mbti3dPlot.length===0" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--nv-text-3)">
+              プロフィールの「## MBTI」に16タイプを入力すると表示されます。
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- サイドピーク(共通) -->
+    <template v-if="selected">
+      <div class="nv-overlay" @click="!editing && closePeek()"></div>
+      <div class="nv-peek" :class="{full:peekFull}">
+        <div class="nv-peek-bar">
+          <span>{{ editing ? (isNew ? '新規メンバー' : '編集') : 'ピーク' }}</span><span class="g"></span>
+          <template v-if="editing">
+            <button v-if="!formMode" class="nv-textbtn" @click="showPreview=!showPreview">{{ showPreview ? '編集に戻る' : 'プレビュー' }}</button>
+            <button class="nv-textbtn primary" :disabled="saving" @click="saveEdit">{{ saving ? '保存中…' : '保存' }}</button>
+            <button class="nv-iconbtn" title="キャンセル" @click="cancelEdit">✕</button>
+          </template>
+          <template v-else>
+            <button v-if="editMode" class="nv-textbtn" @click="startEdit">編集</button>
+            <button class="nv-iconbtn" :title="peekFull?'縮小':'全体表示'" @click="peekFull=!peekFull">{{ peekFull ? '⤡' : '⤢' }}</button>
+            <button class="nv-iconbtn" title="閉じる" @click="closePeek">✕</button>
+          </template>
+        </div>
+        <div class="nv-peek-body">
+          <!-- 閲覧 -->
+          <template v-if="!editing">
+            <span class="nv-av" style="width:52px;height:52px;font-size:19px;margin-bottom:14px"><img v-if="selected.hasPhoto" :src="selected.photo" @error="onImgErr($event,selected)"><template v-else>{{ selected.avatarText }}</template></span>
+            <div class="nv-peek-name">{{ selected.name }}</div>
+            <div class="nv-peek-role">{{ selected.companyRole || selected.primaryRole }}</div>
+            <div class="nv-tags" style="margin:14px 0 4px">
+              <span v-if="selected.mbti" class="nv-tag" :style="tagStyle(selected.mbti)">{{ selected.mbti }}</span>
+              <span v-if="selected.company" class="nv-tag" :style="tagStyle(selected.company)">{{ selected.company }}</span>
+              <span v-for="pj in selected.projects" :key="pj.name" class="nv-tag" :style="tagStyle(pj.name)">{{ pj.name }}</span>
+            </div>
+            <div class="nv-props">
+              <div class="nv-prop"><span class="k">メールアドレス</span><span class="v">{{ selected.id }}</span></div>
+              <div class="nv-prop" v-if="supName(selected.companySupervisorId)"><span class="k">会社上司</span><span class="v">{{ supName(selected.companySupervisorId) }}</span></div>
+              <div class="nv-prop" v-if="selected.monthsSince"><span class="k">配属歴</span><span class="v">{{ selected.monthsSince }}</span></div>
+              <div class="nv-prop" v-if="selected.capacity!=null"><span class="k">稼働上限</span><span class="v">{{ fmt(selected.capacity) }} 人月/月</span></div>
+            </div>
+            <template v-if="peekAssignments.length">
+              <div class="nv-sec-label">配属</div>
+              <div v-for="(a,i) in peekAssignments" :key="i" class="nv-prop"><span class="k">{{ a.name }}</span><span class="v">{{ a.role }}<template v-if="supName(a.supervisorId)"> ・上位者 {{ supName(a.supervisorId) }}</template></span></div>
+            </template>
+            <template v-if="selected.projects.length">
+              <div class="nv-sec-label">プロジェクト</div>
+              <div v-for="pj in selected.projects" :key="pj.name" class="nv-prop"><span class="k">{{ pj.name }}</span><span class="v">{{ pj.role }}<template v-if="pj.effort"> ・工数 {{ pj.effort }}</template></span></div>
+            </template>
+            <template v-if="peekMonthly.some(x=>x.total||x.parts.length)">
+              <div class="nv-sec-label">月次稼働（{{ visibleMonthKeys[0] }}〜{{ visibleMonthKeys[visibleMonthKeys.length-1] }}）</div>
+              <div v-for="mm in peekMonthly" :key="mm.month" class="nv-prop">
+                <span class="k">{{ mm.month }}</span>
+                <span class="v">{{ fmt(mm.total) }}人月 <span style="color:var(--nv-text-3)">/ 空き {{ fmt(mm.avail) }}</span><template v-if="mm.parts.length"><br><span style="color:var(--nv-text-3)">{{ mm.parts.map(p=>p.project+' '+fmt(p.effort)).join(' ・ ') }}</span></template></span>
+              </div>
+            </template>
+            <template v-if="selected.ranks && selected.ranks.length">
+              <div class="nv-sec-label">ランク</div>
+              <div v-for="(rk,i) in selected.ranks" :key="'rk'+i" class="nv-prop"><span class="k">{{ rk.tier1 }}</span><span class="v">{{ [rk.tier2,rk.grade].filter(Boolean).join(' ・ ') }}</span></div>
+            </template>
+            <template v-if="selected.certs && selected.certs.length">
+              <div class="nv-sec-label">資格</div>
+              <div v-for="(ct,i) in selected.certs" :key="'ct'+i" class="nv-prop"><span class="k">{{ ct.name }}</span><span class="v">{{ ct.date }}</span></div>
+            </template>
+            <template v-if="selected.experience && selected.experience.length">
+              <div class="nv-sec-label">過去の案件経験</div>
+              <div v-for="(ex,i) in selected.experience" :key="'ex'+i" class="nv-prop"><span class="k">{{ ex.period || ex.name }}</span><span class="v">{{ ex.name }}<template v-if="ex.role"> ・{{ ex.role }}</template><template v-if="ex.industry"> ・{{ ex.industry }}</template><template v-if="ex.tech"><br><span style="color:var(--nv-text-3)">{{ ex.tech }}</span></template></span></div>
+            </template>
+            <template v-if="selectedHtml">
+              <div class="nv-sec-label">プロフィール</div>
+              <div class="nv-page" v-html="selectedHtml"></div>
+            </template>
+          </template>
+          <!-- 編集 -->
+          <template v-else>
+            <div v-if="editError" class="nv-ederr">{{ editError }}</div>
+            <div class="nv-seg">
+              <button :class="{on:formMode}" @click="setFormMode(true)">フォーム</button>
+              <button :class="{on:!formMode}" @click="setFormMode(false)">Markdown</button>
+            </div>
+            <div v-if="isNew" class="nv-efield"><label>ファイル名（.md）<span class="nv-req">必須</span></label><input v-model="draftFile" @input="fileNameTouched=true" :placeholder="defaultFileName || '例: yamada.md'"></div>
+            <div class="nv-efield"><label>写真<span class="nv-opt">任意</span></label>
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="nv-av" style="width:44px;height:44px;font-size:16px">{{ draftAvatar }}</span>
+                <label class="nv-filebtn">写真をアップロード<input type="file" accept="image/*" @change="onPhotoPick" style="display:none"></label>
+              </div>
+            </div>
+
+            <!-- フォーム編集（スカラー項目は FIELDS_SCHEMA から自動生成） -->
+            <template v-if="formMode">
+              <div class="nv-fgrid">
+                <div v-for="f in fieldsSchema" :key="f.key" class="nv-efield">
+                  <label>{{ f.label }}<span :class="f.required?'nv-req':'nv-opt'">{{ f.required?'必須':'任意' }}</span></label>
+                  <input v-if="f.type==='text'" v-model="form[f.key]" :placeholder="f.placeholder||''" :list="f.datalist?('dl-'+f.datalist):null">
+                  <select v-else-if="f.type==='mbti'" v-model="form[f.key]"><option value="">—</option>
+                    <option v-if="form[f.key] && !mbtiTypes.includes(form[f.key])" :value="form[f.key]">{{ form[f.key] }}</option>
+                    <option v-for="t in mbtiTypes" :key="t" :value="t">{{ t }}</option></select>
+                  <select v-else-if="f.type==='member'" v-model="form[f.key]"><option value="">—</option>
+                    <option v-for="m in memberOptions" :key="m.id" :value="m.id">{{ m.name }}（{{ m.id }}）</option></select>
+                </div>
+              </div>
+
+              <div class="nv-efgroup">
+                <div class="nv-efgroup-head"><span>配属<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addAssignment">＋ 行を追加</button></div>
+                <div v-for="(a,i) in form.assignments" :key="'a'+i" class="nv-erow">
+                  <input v-model="a.name" list="dl-assignments" placeholder="配属名">
+                  <input v-model="a.role" placeholder="ロール">
+                  <select v-model="a.supervisorId"><option value="">上位者 —</option><option v-for="m in memberOptions" :key="m.id" :value="m.id">{{ m.name }}</option></select>
+                  <button class="nv-rmbtn" @click="form.assignments.splice(i,1)" title="削除">✕</button>
+                </div>
+                <div v-if="!form.assignments.length" class="nv-ehint">（配属なし）</div>
+              </div>
+
+              <div class="nv-efgroup">
+                <div class="nv-efgroup-head"><span>プロジェクト<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addProject">＋ 行を追加</button></div>
+                <div v-for="(p,i) in form.projects" :key="'p'+i" class="nv-erow">
+                  <input v-model="p.name" list="dl-projects" placeholder="PJ名">
+                  <input v-model="p.role" placeholder="ロール">
+                  <select v-model="p.supervisorId"><option value="">上位者 —</option><option v-for="m in memberOptions" :key="m.id" :value="m.id">{{ m.name }}</option></select>
+                  <button class="nv-rmbtn" @click="form.projects.splice(i,1)" title="削除">✕</button>
+                </div>
+                <div v-if="!form.projects.length" class="nv-ehint">（プロジェクトなし）</div>
+              </div>
+
+              <div class="nv-efgroup">
+                <div class="nv-efgroup-head"><span>月次稼働（人月）<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addMonthly">＋ 行を追加</button></div>
+                <div v-for="(e,i) in form.monthly" :key="'mo'+i" class="nv-erow">
+                  <input v-model="e.month" placeholder="年月 2026/01" style="flex:none;width:94px">
+                  <input v-model="e.project" list="dl-projects" placeholder="プロジェクト">
+                  <input v-model="e.effort" placeholder="工数" style="flex:none;width:56px">
+                  <button class="nv-rmbtn" @click="form.monthly.splice(i,1)" title="削除">✕</button>
+                </div>
+                <div v-if="!form.monthly.length" class="nv-ehint">（月次稼働なし）</div>
+              </div>
+
+              <div class="nv-efgroup">
+                <div class="nv-efgroup-head"><span>ランク<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addRank">＋ 行を追加</button></div>
+                <div v-for="(rk,i) in form.ranks" :key="'rk'+i" class="nv-erow">
+                  <select v-model="rk.tier1" style="flex:1"><option value="">一層 —</option><option v-for="o in rankTier1" :key="o" :value="o">{{ o }}</option></select>
+                  <select v-model="rk.tier2" style="flex:1.4"><option value="">二層 —</option><option v-for="o in rankTier2" :key="o" :value="o">{{ o }}</option></select>
+                  <select v-model="rk.grade" style="flex:none;width:66px"><option value="">—</option><option v-for="o in rankGrade" :key="o" :value="o">{{ o }}</option></select>
+                  <button class="nv-rmbtn" @click="form.ranks.splice(i,1)" title="削除">✕</button>
+                </div>
+                <div v-if="!form.ranks.length" class="nv-ehint">（ランクなし）</div>
+              </div>
+
+              <div class="nv-efgroup">
+                <div class="nv-efgroup-head"><span>資格<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addCert">＋ 行を追加</button></div>
+                <div v-for="(ct,i) in form.certs" :key="'ct'+i" class="nv-erow">
+                  <input v-model="ct.name" placeholder="資格名" style="flex:2">
+                  <input v-model="ct.date" placeholder="取得年月 2019/10" style="flex:1">
+                  <button class="nv-rmbtn" @click="form.certs.splice(i,1)" title="削除">✕</button>
+                </div>
+                <div v-if="!form.certs.length" class="nv-ehint">（資格なし）</div>
+              </div>
+
+              <div class="nv-efgroup">
+                <div class="nv-efgroup-head"><span>過去の案件経験<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addExperience">＋ 行を追加</button></div>
+                <div v-for="(ex,i) in form.experience" :key="'ex'+i" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--nv-border)">
+                  <div class="nv-erow" style="margin-bottom:4px">
+                    <input v-model="ex.name" placeholder="案件名" style="flex:2">
+                    <input v-model="ex.period" placeholder="期間 2022/04〜2023/03" style="flex:1.4">
+                    <button class="nv-rmbtn" @click="form.experience.splice(i,1)" title="削除">✕</button>
+                  </div>
+                  <div class="nv-erow">
+                    <input v-model="ex.role" placeholder="役割" style="flex:1">
+                    <input v-model="ex.industry" placeholder="業種" style="flex:1">
+                    <input v-model="ex.tech" placeholder="使用技術" style="flex:2">
+                  </div>
+                </div>
+                <div v-if="!form.experience.length" class="nv-ehint">（案件経験なし）</div>
+              </div>
+
+              <div class="nv-efield"><label>自由記述<span class="nv-opt">任意</span></label><textarea class="nv-textarea" style="min-height:120px" v-model="form.freeText" spellcheck="false"></textarea></div>
+
+              <datalist id="dl-companies"><option v-for="n in companyOptions" :key="n" :value="n"></option></datalist>
+              <datalist id="dl-assignments"><option v-for="n in assignmentOptions" :key="n" :value="n"></option></datalist>
+              <datalist id="dl-projects"><option v-for="n in projectOptions" :key="n" :value="n"></option></datalist>
+            </template>
+
+            <!-- Markdown編集 -->
+            <template v-else>
+              <template v-if="!showPreview">
+                <label class="nv-elabel">Markdown 本文</label>
+                <textarea class="nv-textarea" v-model="draft" spellcheck="false"></textarea>
+              </template>
+              <div v-else class="nv-page" v-html="draftPreviewHtml"></div>
+            </template>
+
+            <button v-if="!isNew" class="nv-delbtn" @click="deleteMember">このメンバーを削除</button>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <!-- パスワード入力 -->
+    <div v-if="pwOpen" class="nv-pwmodal">
+      <div class="nv-overlay" @click="pwOpen=false"></div>
+      <div class="nv-pwbox">
+        <h3>編集モードに切り替え</h3>
+        <p>編集用パスワードを入力してください。</p>
+        <input type="password" v-model="pwInput" @keyup.enter="submitPassword" placeholder="パスワード" autofocus>
+        <div v-if="pwError" style="color:#a3312a;font-size:12px;margin-top:8px">{{ pwError }}</div>
+        <div class="nv-pwrow">
+          <button class="nv-textbtn" @click="pwOpen=false">キャンセル</button>
+          <button class="nv-textbtn primary" @click="submitPassword">解錠</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- トースト -->
+    <div v-if="toastMsg" class="nv-toast" :class="{error:toastType==='error'}">{{ toastMsg }}</div>
+  </div>
+  </div>
+
+  <script>
+  /* =========================================================
+     設定層(1)
+     ---------------------------------------------------------
+     Profile Markdown ファイルスキーマ（唯一の仕様書）:
+       ## 写真            … 画像ファイル名（Profile/photo/ 配下、既定 default.jpg）
+       ## メールアドレス   … メンバー識別子。上司/上位者はこの値を参照（旧: 公開ID も可）
+       ## 名前（姓）/（名）  … 表示名
+       ## 会社 / 会社ロール  … 所属・役割
+       ## 会社上司          … 会社階層の上位者（メールアドレス参照）
+       ## 配属 (表)         … |配属|配属ロール|配属上位者| 複数行=複数配属
+       ## 配属日            … YYYY/MM 等
+       ## プロジェクト (表)  … |プロジェクト|プロジェクトロール|プロジェクト上位者|工数|
+       ## MBTI              … 16タイプ
+       ## 自由記述          … 任意のフリーテキスト（一覧の補助行/本文に表示）
+     - FIELD: セクション名の表記ゆれ吸収（読み取りの唯一の別名表）。
+     - FIELDS_SCHEMA: 単一値フィールドの定義。フォーム/parse/serialize/必須判定を自動生成。
+       スカラー項目を1つ増やす時は FIELDS_SCHEMA に1行足すだけ（＋読取別名が要れば FIELD、
+       Member モデルに載せるなら normalizeMember に1行）。
+     ========================================================= */
+  const FIELD = {
+    publicId:['メールアドレス','メール','email','Email','E-mail','mail','公開ID','id','ID'],
+    firstName:['名前（名）','名前(名)','名'],
+    lastName:['名前（姓）','名前(姓)','姓'],
+    name:['名前','氏名','name'],
+    company:['会社','company'],
+    companyRole:['会社ロール','会社役職','会社ロール名'],
+    companySupervisorId:['会社上司'],
+    assignment:['配属'],
+    assignmentRole:['配属ロール','配属ロール名'],
+    assignmentSupervisorId:['配属上位者','配属上司'],
+    assignmentDate:['配属日','入社日','配属開始','配属開始日'],
+    project:['プロジェクト'],
+    monthly:['月次稼働','月次稼働 (表)','月次アサイン','月次工数'],
+    capacity:['稼働上限'],
+    rank:['ランク','ランク (表)','等級'],
+    cert:['資格','資格 (表)','保有資格'],
+    experience:['過去の案件経験','過去の案件経験 (表)','案件経験'],
+    photo:['写真'],
+    mbti:['MBTI','ＭＢＴＩ','MBTIタイプ','MBTI Type','16タイプ','性格タイプ'],
+  };
+  const INVALID_IDS = ['','-','なし','無し','n/a','null','undefined'];
+  const BASE = './Profile/';
+
+  // スカラー項目のスキーマ（フォーム・parse・serialize・必須判定を駆動）
+  //   key=form.<key> / field=読取に使う FIELD 別名キー / section=書込セクション名 / type=widget
+  const FIELDS_SCHEMA = [
+    { key:'lastName',           field:'lastName',            section:'名前（姓）',   label:'名前（姓）',     type:'text',   required:true },
+    { key:'firstName',          field:'firstName',           section:'名前（名）',   label:'名前（名）',     type:'text',   required:true },
+    { key:'id',                 field:'publicId',            section:'メールアドレス', label:'メールアドレス', type:'text',   required:true, placeholder:'name@example.com' },
+    { key:'mbti',               field:'mbti',                section:'MBTI',         label:'MBTI',           type:'mbti' },
+    { key:'company',            field:'company',             section:'会社',         label:'会社',           type:'text',   required:true, datalist:'companies' },
+    { key:'companyRole',        field:'companyRole',         section:'会社ロール',   label:'会社ロール',     type:'text' },
+    { key:'companySupervisorId',field:'companySupervisorId', section:'会社上司',     label:'会社上司',       type:'member' },
+    { key:'assignmentDate',     field:'assignmentDate',      section:'配属日',       label:'配属日',         type:'text',   placeholder:'2024/04' },
+    { key:'capacity',           field:'capacity',            section:'稼働上限',     label:'稼働上限(人月/月)', type:'text', placeholder:'1.0' },
+  ];
+  // シリアライズ順（正規セクション順・@xxx は特殊ブロック）
+  const SERIALIZE_ORDER = ['@photo','id','lastName','firstName','company','companyRole','companySupervisorId','@assignments','assignmentDate','@projects','@monthly','capacity','@rank','@cert','@experience','mbti','@freeText','@extra'];
+
+  const RANK_TIER1=['PM','リーダ','担当者'];
+  const RANK_TIER2=['コンサル','設計','導入・構築','運用'];
+  const RANK_GRADE=['A','B','C'];
+
+  const TAG_COLORS = [
+    {bg:'#e7f0f9',fg:'#20548a'},{bg:'#e3f1e8',fg:'#1f6b46'},{bg:'#f1e8f7',fg:'#5b3184'},{bg:'#fbecdd',fg:'#7a4322'},
+    {bg:'#eeeafd',fg:'#4230a8'},{bg:'#fdeef2',fg:'#8a2f52'},{bg:'#eef0f2',fg:'#4a4a48'},{bg:'#e6f2f2',fg:'#1f6363'},
+  ];
+  function tagStyle(str){
+    const s=String(str||''); let h=0;
+    for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0;
+    const c=TAG_COLORS[h%TAG_COLORS.length];
+    return {backgroundColor:c.bg,color:c.fg};
+  }
+  function fmtNum(n){ n=Math.round((Number(n)||0)*100)/100; return (Number.isInteger(n)?n:parseFloat(n.toFixed(2))).toString(); }
+  function addMonthsYM(ym,d){ const idx=ym.y*12+(ym.mo-1)+d; return {y:Math.floor(idx/12),mo:(idx%12)+1}; }
+  function ymLabel(ym){ return ym.y+'/'+String(ym.mo).padStart(2,'0'); }
+
+  /* =========================================================
+     パース層(2): Markdown -> 生 {meta, sections}
+     ========================================================= */
+  // cache:'no-cache' で条件付きGET（If-Modified-Since→304）を有効化。編集後の鮮度は Last-Modified で担保。
+  async function fetchText(url){ const r=await fetch(url,{cache:'no-cache'}); if(!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.text(); }
+  function htmlEscape(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+  // Markdown安全描画: marked か DOMPurify が無い/失敗時は生HTMLを注入せずエスケープ表示（XSS防止）
+  function renderMd(md){
+    const src=String(md||'');
+    try{
+      if(typeof marked==='undefined' || typeof DOMPurify==='undefined') return '<pre>'+htmlEscape(src)+'</pre>';
+      return DOMPurify.sanitize(marked.parse(src));
+    }catch(e){ return '<pre>'+htmlEscape(src)+'</pre>'; }
+  }
+  // 並列マップ（同時実行数を制限したプール）
+  async function mapPool(items, limit, fn){
+    const out=new Array(items.length); let i=0;
+    const worker=async()=>{ while(i<items.length){ const idx=i++; try{ out[idx]=await fn(items[idx],idx); }catch(e){ out[idx]=null; } } };
+    await Promise.all(Array.from({length:Math.min(limit,items.length||1)},worker));
+    return out;
+  }
+  async function tryManifest(base){
+    try{
+      const res=await fetch(`${base}index.json`,{cache:'no-cache'}); if(!res.ok) return null;
+      const m=await res.json(); let list=[];
+      if(Array.isArray(m)) list=m; else if(typeof m==='string') list=[m];
+      else if(m&&typeof m==='object') list=Array.isArray(m.files)?m.files:Object.values(m).flatMap(v=>Array.isArray(v)?v:[v]);
+      return Array.from(new Set(list.map(String).filter(s=>/\.(md|markdown)$/i.test(s))));
+    }catch(e){ return null }
+  }
+  async function tryDirectoryListing(base){
+    try{
+      const doc=new DOMParser().parseFromString(await fetchText(base),'text/html');
+      const files=Array.from(doc.querySelectorAll('a')).map(a=>a.getAttribute('href')).filter(Boolean)
+        .map(h=>decodeURIComponent(String(h)).replace(/\\/g,'/').split('/').filter(Boolean).pop())
+        .filter(Boolean).filter(f=>/\.(md|markdown)$/i.test(f));
+      return Array.from(new Set(files));
+    }catch(e){ return null }
+  }
+  function parseMarkdown(text){
+    const lines=text.replace(/<!--[\s\S]*?-->/g,'').split(/\r?\n/);
+    const meta={}; let i=0;
+    if(lines[0]==='---'){ i=1; while(i<lines.length&&lines[i]!=='---'){ const m=lines[i].match(/^([^:]+):\s*(.*)$/); if(m) meta[m[1].trim()]=m[2].trim(); i++; } if(lines[i]==='---') i++; }
+    const raw={}; let cur=null;
+    for(;i<lines.length;i++){ const h=lines[i].match(/^##\s+(.*)$/); if(h){ cur=h[1].trim(); raw[cur]=[]; continue; } if(cur) raw[cur].push(lines[i]); }
+    const sections={}; for(const k of Object.keys(raw)) sections[k]=parseSection(raw[k]);
+    return { meta, sections };
+  }
+  function parseSection(lines){
+    const text=lines.join('\n').trim(); if(!text) return '';
+    const idx=lines.findIndex((ln,i)=>/^\|.*\|/.test(ln)&&i+1<lines.length&&/^\|[-:\s|]+\|$/.test(lines[i+1]));
+    if(idx!==-1) return parseTable(lines,idx);
+    if(!lines.some(l=>/^\s*[-*]\s+/.test(l))) return text;
+    return parseNestedList(lines);
+  }
+  function parseTable(lines,hi){
+    // 先頭/末尾のパイプ由来の空セルのみ除去し、中間の空セルは位置を保持する
+    const cells=ln=>{ let c=ln.split('|'); if(c.length&&c[0].trim()==='') c=c.slice(1); if(c.length&&c[c.length-1].trim()==='') c=c.slice(0,-1); return c.map(s=>s.trim()); };
+    const headers=cells(lines[hi]).filter(s=>s.length); const rows=[];
+    for(let r=hi+2;r<lines.length;r++){ if(!/^\|.*\|/.test(lines[r])) break;
+      const cols=cells(lines[r]);
+      const o={}; for(let j=0;j<headers.length;j++) o[headers[j]]=cols[j]!==undefined?cols[j]:''; rows.push(o); }
+    return rows;
+  }
+  function parseNestedList(lines){
+    const stack=[{indent:-1,children:[]}];
+    for(const raw of lines){ const m=raw.match(/^(\s*)[-*]\s+(.*)$/); if(!m) continue;
+      const indent=m[1].length, node={text:m[2].trim(),children:[]};
+      while(indent<=stack[stack.length-1].indent) stack.pop();
+      stack[stack.length-1].children.push(node); stack.push({indent,children:node.children}); }
+    const simplify=ns=>ns.map(n=>n.children.length?{text:n.text,children:simplify(n.children)}:n.text);
+    return simplify(stack[0].children);
+  }
+
+  /* =========================================================
+     正規化層(3): 生 -> 正規Member (唯一の解釈点)
+     ========================================================= */
+  function halfWidth(raw){ return String(raw||'').replace(/[Ａ-Ｚａ-ｚ０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)); }
+  function normKey(raw){ return halfWidth(raw).toUpperCase().replace(/[\s_＿:：\-（）()]/g,''); }
+  const HIDDEN_SECTIONS = new Set([].concat.apply([],Object.values(FIELD)).map(normKey));
+  function plainText(v){
+    if(v==null) return '';
+    if(typeof v==='string') return v.trim();
+    if(Array.isArray(v)) return v.map(plainText).filter(Boolean).join(' ');
+    if(typeof v==='object') return v.text?String(v.text):Object.values(v).map(plainText).filter(Boolean).join(' ');
+    return String(v);
+  }
+  function sectionRaw(sections,keys){
+    if(!sections) return undefined;
+    for(const k of keys) if(sections[k]!==undefined) return sections[k];
+    const t=keys.map(normKey);
+    for(const [k,v] of Object.entries(sections)) if(t.includes(normKey(k))) return v;
+    return undefined;
+  }
+  function cleanId(v){ const s=String(v||'').trim(); return INVALID_IDS.includes(s.toLowerCase())?'':s; }
+  function normMbti(raw){ if(!raw) return ''; const c=halfWidth(raw).toUpperCase().replace(/[^A-Z]/g,''); const m=c.match(/[EI][SN][TF][JP]/); return m?m[0]:''; }
+  function assignmentPath(v){
+    if(!v) return [];
+    if(typeof v==='string') return v.split(/[\/／>＞]/).map(s=>s.trim()).filter(Boolean);
+    if(Array.isArray(v)){
+      if(v.length&&typeof v[0]==='object'&&!Array.isArray(v[0])) return [];
+      const path=[]; let cur=v[0];
+      while(cur){ if(typeof cur==='string'){ path.push(cur.trim()); break; } if(cur&&cur.text){ path.push(String(cur.text).trim()); cur=cur.children&&cur.children[0]; } else break; }
+      return path.filter(Boolean);
+    }
+    return [];
+  }
+  function buildAssignments(v,role,supId){
+    if(Array.isArray(v)&&v.length&&typeof v[0]==='object'&&!Array.isArray(v[0])){
+      return v.map(row=>{ const name=(row['配属']||row[Object.keys(row)[0]]||'').trim();
+        return {name,path:name?[name]:[],role:(row['配属ロール']||role||'').trim(),supervisorId:cleanId(row['配属上位者']||supId)}; }).filter(a=>a.name||a.role);
+    }
+    const path=assignmentPath(v);
+    return [{name:path[path.length-1]||'',path,role:role||'',supervisorId:cleanId(supId)}];
+  }
+  function buildProjects(v){
+    if(!Array.isArray(v)) return [];
+    if(v.length&&typeof v[0]==='object'&&!Array.isArray(v[0])){
+      return v.map(row=>({name:(row['プロジェクト']||row['project']||row[Object.keys(row)[0]]||'').trim(),
+        role:(row['プロジェクトロール']||row['ロール']||row['role']||row['役割']||'').trim(),
+        supervisorId:cleanId(row['プロジェクト上位者']),
+        effort:String(row['工数']||row['工数(人月)']||row['工数(人日)']||row['hours']||'').trim()})).filter(p=>p.name);
+    }
+    return v.map(it=>({name:plainText(it),role:'',supervisorId:'',effort:''})).filter(p=>p.name);
+  }
+  function parseEffort(raw){ const m=String(raw||'').match(/[-+]?[0-9]*[.,]?[0-9]+/); if(!m) return null; const n=parseFloat(m[0].replace(',','.')); return isNaN(n)?null:n; }
+  function monthKey(raw){ const p=parseDate(raw); if(!p||!p.y||!p.mo) return ''; return p.y+'/'+String(p.mo).padStart(2,'0'); }
+  function buildMonthly(v){
+    if(!Array.isArray(v)) return [];
+    if(v.length&&typeof v[0]==='object'&&!Array.isArray(v[0])){
+      return v.map(row=>{
+        const monthRaw=String(row['年月']||row['月']||row[Object.keys(row)[0]]||'').trim();
+        const project=String(row['プロジェクト']||row['案件']||row['PJ']||'').trim();
+        const effRaw=String(row['工数(人月)']||row['工数']||row['人月']||row['工数(人日)']||'').trim();
+        const eff=parseEffort(effRaw);
+        return {month:monthKey(monthRaw)||monthRaw,monthRaw,project,effort:eff==null?0:eff,effortRaw:effRaw};
+      }).filter(r=>r.monthRaw||r.project||r.effortRaw);
+    }
+    return [];
+  }
+  function buildRank(v){
+    if(!Array.isArray(v)||!v.length||typeof v[0]!=='object'||Array.isArray(v[0])) return [];
+    return v.map(row=>({
+      tier1:String(row['一層']||row['役割']||'').trim(),
+      tier2:String(row['二層']||row['職種']||'').trim(),
+      grade:String(row['グレード']||row['ランク']||row['評価']||'').trim()
+    })).filter(r=>r.tier1||r.tier2||r.grade);
+  }
+  function buildCerts(v){
+    if(!Array.isArray(v)) return [];
+    if(v.length&&typeof v[0]==='object'&&!Array.isArray(v[0]))
+      return v.map(row=>({name:String(row['資格名']||row['資格']||row[Object.keys(row)[0]]||'').trim(),date:String(row['取得年月']||row['取得日']||row['取得']||'').trim()})).filter(c=>c.name);
+    return v.map(it=>({name:plainText(it),date:''})).filter(c=>c.name);
+  }
+  function buildExperience(v){
+    if(!Array.isArray(v)) return [];
+    if(v.length&&typeof v[0]==='object'&&!Array.isArray(v[0]))
+      return v.map(row=>({
+        name:String(row['案件名']||row['案件']||row[Object.keys(row)[0]]||'').trim(),
+        period:String(row['期間']||'').trim(),
+        role:String(row['役割']||row['ロール']||'').trim(),
+        industry:String(row['業種']||'').trim(),
+        tech:String(row['使用技術']||row['技術']||'').trim()
+      })).filter(e=>e.name||e.period||e.role||e.industry||e.tech);
+    return v.map(it=>({name:plainText(it),period:'',role:'',industry:'',tech:''})).filter(e=>e.name);
+  }
+  function parseDate(raw){
+    raw=String(raw||'').trim();
+    const pats=[[/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/,m=>[+m[1],+m[2],+m[3]]],[/^(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日$/,m=>[+m[1],+m[2],+m[3]]],
+      [/^(\d{4})[-\/](\d{1,2})$/,m=>[+m[1],+m[2],1]],[/^(\d{4})年\s*(\d{1,2})月$/,m=>[+m[1],+m[2],1]],[/^(\d{4})(\d{2})(\d{2})$/,m=>[+m[1],+m[2],+m[3]]]];
+    for(const [re,fn] of pats){ const m=raw.match(re); if(m){ const [y,mo,d]=fn(m); return {y,mo,d}; } }
+    const dt=new Date(raw); if(!isNaN(dt)) return {y:dt.getFullYear(),mo:dt.getMonth()+1,d:dt.getDate()};
+    return null;
+  }
+  function tenureInfo(raw){
+    const p=parseDate(raw); if(!p||!p.y||!p.mo) return {n:-1,label:''};
+    const now=new Date(),start=new Date(p.y,p.mo-1,p.d||1); if(isNaN(start)) return {n:-1,label:''};
+    let mo=(now.getFullYear()-start.getFullYear())*12+(now.getMonth()-start.getMonth());
+    if(now.getDate()<start.getDate()) mo-=1; if(mo<0) mo=0;
+    const label=mo>=12?`${Math.floor(mo/12)}年${mo%12?(mo%12)+'ヶ月':''}`:`${mo}ヶ月`;
+    return {n:mo,label};
+  }
+  // 案A: 構造化セクションを除いた自由記述だけを本文にする
+  function freeTextMarkdown(text){
+    const parts=text.replace(/<!--[\s\S]*?-->/g,'').split(/^##\s+/m);
+    const kept=[];
+    for(let i=1;i<parts.length;i++){ const b=parts[i]; const nl=b.indexOf('\n'); const head=(nl===-1?b:b.slice(0,nl)).trim();
+      if(HIDDEN_SECTIONS.has(normKey(head))) continue; kept.push('## '+b.trim()); }
+    return kept.join('\n\n');
+  }
+  function normalizeMember(raw,file){
+    const s=raw.sections,meta=raw.meta;
+    const t=keys=>plainText(sectionRaw(s,keys));
+    const id=(meta['メールアドレス']||meta['公開ID']||meta['id']||t(FIELD.publicId)||file.replace(/\.[^.]+$/,'')).trim();
+    const lastName=t(FIELD.lastName),firstName=t(FIELD.firstName);
+    let name=meta['名前']||meta['name']||`${lastName} ${firstName}`.trim()||t(FIELD.name); if(!name) name=id||file;
+    const photoName=t(FIELD.photo); const photoFile=photoName?photoName.replace(/,/g,'.').replace(/\s+/g,''):'';
+    const hasPhoto=!!photoFile&&photoFile.toLowerCase()!=='default.jpg';
+    const assignmentDate=t(FIELD.assignmentDate); const ten=tenureInfo(assignmentDate);
+    const assignments=buildAssignments(sectionRaw(s,FIELD.assignment),t(FIELD.assignmentRole),t(FIELD.assignmentSupervisorId));
+    const primary=assignments[0]||{name:'',path:[],role:'',supervisorId:''};
+    const assignmentNames=Array.from(new Set(assignments.map(a=>a.name).filter(Boolean)));
+    const avatarBase=(lastName||name||id||'').trim();
+    const company=t(FIELD.company), companyRole=t(FIELD.companyRole);
+    const projects=buildProjects(sectionRaw(s,FIELD.project));
+    const monthly=buildMonthly(sectionRaw(s,FIELD.monthly));
+    const ranks=buildRank(sectionRaw(s,FIELD.rank));
+    const certs=buildCerts(sectionRaw(s,FIELD.cert));
+    const experience=buildExperience(sectionRaw(s,FIELD.experience));
+    const capacityRaw=t(FIELD.capacity); const _cap=parseEffort(capacityRaw); const capacity=_cap==null?1:_cap;
+    const mbti=normMbti(t(FIELD.mbti)); const freeText=t(['自由記述']);
+    // 検索用の小文字連結を正規化時に1回だけ前計算（キーストローク毎の再構築を回避）
+    const _search=[name,id,company,mbti,companyRole,primary.role,
+      ...assignments.flatMap(a=>[a.name,...(a.path||[])]), ...projects.map(p=>p.name),
+      ...monthly.map(e=>e.project), ...ranks.flatMap(r=>[r.tier1,r.tier2,r.grade]),
+      ...certs.map(c=>c.name), ...experience.flatMap(e=>[e.name,e.industry,e.tech]),
+      freeText].join(' ').toLowerCase();
+    return {
+      id,file,name,firstName,lastName,avatarText:avatarBase?avatarBase.slice(0,1):'?',
+      company, companyRole, companySupervisorId:cleanId(t(FIELD.companySupervisorId)),
+      assignments, assignmentNames, assignmentPath:primary.path, assignmentTop:primary.path[0]||'', primaryRole:primary.role, assignmentSupervisorId:primary.supervisorId,
+      assignmentDate, monthsSince:ten.label, tenureMonths:ten.n,
+      projects, monthly, ranks, certs, experience, capacity, capacityRaw,
+      mbti, mbtiRaw:t(FIELD.mbti), freeText,
+      photo:hasPhoto?`${BASE}photo/${encodeURI(photoFile)}`:'', hasPhoto,
+      _search, raw, text:null,
+    };
+  }
+
+  /* =========================================================
+     導出層(4): 正規Member -> 組織/プロジェクト/会社/MBTI 構造
+     全ツリーは共通ノード {_id,_mid,member,line2,badge,children} を返す
+     ========================================================= */
+  function buildOrgRoots(list){
+    const instances=[]; const byMember={};
+    for(const m of list){
+      const arr=m.assignments.length?m.assignments:[{name:'',path:[],role:'',supervisorId:''}];
+      arr.forEach((a,idx)=>{
+        const line2=[a.role,a.name].filter(Boolean).join(' ・ ')||m.companyRole;
+        const node={_id:m.id+'#'+idx,_mid:m.id,member:m,line2,badge:'',_asg:a.name,children:[]};
+        instances.push(node); (byMember[m.id]=byMember[m.id]||[]).push(node);
+      });
+    }
+    const roots=[];
+    for(const node of instances){
+      const sup=node.member.assignments[+node._id.split('#')[1]]?.supervisorId||node.member.assignmentSupervisorId;
+      const parents=sup&&sup!==node._mid?byMember[sup]:null;
+      if(!parents){ roots.push(node); continue; }
+      const match=parents.find(p=>node._asg&&p._asg&&node._asg===p._asg);
+      (match||parents[0]).children.push(node);
+    }
+    return roots;
+  }
+  // 上位者IDでリンクする汎用ツリー(プロジェクト・会社)
+  function buildTree(items){
+    const nodes=items.map((it,i)=>({_id:it.member.id+'#'+i,_mid:it.member.id,member:it.member,line2:it.line2||'',badge:it.badge||'',_sup:it.supId||'',children:[]}));
+    const byMid={}; nodes.forEach(n=>{ (byMid[n._mid]=byMid[n._mid]||[]).push(n); });
+    const roots=[];
+    nodes.forEach(n=>{ const parents=n._sup&&n._sup!==n._mid?byMid[n._sup]:null; if(!parents){ roots.push(n); return; } parents[0].children.push(n); });
+    return roots;
+  }
+  function countNodes(roots){ let c=0; const walk=n=>{ c++; n.children.forEach(walk); }; roots.forEach(walk); return c; }
+
+  function buildProjectTrees(list, monthKeys, onlyActive){
+    const mset=monthKeys&&monthKeys.length?new Set(monthKeys):null;
+    const sumFor=(m,proj)=>{ let t=0; for(const e of m.monthly){ if(e.project===proj&&(!mset||mset.has(e.month))) t+=e.effort; } return Math.round(t*100)/100; };
+    const map={};
+    for(const m of list) for(const p of m.projects){ const eff=sumFor(m,p.name); if(onlyActive&&!(eff>0)) continue; (map[p.name]=map[p.name]||[]).push({member:m,line2:p.role,badge:eff?('工数 '+fmtNum(eff)):'',supId:p.supervisorId,effort:eff}); }
+    return Object.entries(map).map(([name,items])=>{
+      let total=0; for(const it of items) total+=it.effort||0; total=Math.round(total*100)/100;
+      const roots=buildTree(items);
+      return {name,roots,count:countNodes(roots),totalEffort:total?fmtNum(total):''};
+    }).sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+  }
+  function buildCompanyTrees(list){
+    const map={};
+    for(const m of list){ const name=(m.company||'未設定').trim()||'未設定'; (map[name]=map[name]||[]).push({member:m,line2:m.companyRole,supId:m.companySupervisorId}); }
+    return Object.entries(map).map(([name,items])=>{ const roots=buildTree(items); return {name,roots,count:countNodes(roots)}; })
+      .sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+  }
+
+  function jitter3d(i){
+    if(i===0) return {dx:0,dy:0,dz:0};
+    const g=2.399963229728653,ring=Math.ceil(i/6),r=Math.min(82,30+Math.sqrt(i)*16+ring*6),a=i*g;
+    return {dx:Math.cos(a)*r,dy:Math.sin(a)*r,dz:((i%7)-3)*14};
+  }
+  function buildMbti3d(list){
+    const counts={};
+    return list.filter(m=>m.mbti).map(m=>{
+      const t=m.mbti,bx=t[3]==='J'?135:-135,by=t[1]==='S'?115:-115,bz=t[2]==='T'?115:-115;
+      const key=`${bx},${by},${bz}`,i=counts[key]||0; counts[key]=i+1; const j=jitter3d(i);
+      return {id:`${m.id}-${t}-${i}`,name:m.name,mbti:t,ei:t[0],x:Math.round(bx+j.dx),y:Math.round(by+j.dy),z:Math.round(bz+j.dz)};
+    });
+  }
+
+  /* =========================================================
+     表示層(5): コンポーネント
+     ========================================================= */
+  // 組織図: 埋め込みカスケード(左上→右下)
+  const CascadeTree = {
+    props:['roots','tagStyle','pick'],
+    computed:{
+      layout(){
+        const W=210,H=54,IND=44,VGAP=12,OFF=26,GGAP=24,XOFF=14; const boxes=[],paths=[]; let row=0,extra=0,prevKey=null;
+        const gkey=n=> n._asg || (n.member && n.member.assignmentTop) || '';
+        const sortKids=arr=> arr.slice().sort((a,b)=> gkey(a).localeCompare(gkey(b),'ja'));
+        const place=(node,depth)=>{ const k=gkey(node);
+          if(prevKey!==null && k!==prevKey) extra+=GGAP;
+          node._x=depth*(W+IND)+XOFF; node._y=row*(H+VGAP)+OFF+extra; row++; prevKey=k;
+          boxes.push({key:node._id,node,x:node._x,y:node._y,w:W,h:H,gkey:k});
+          sortKids(node.children).forEach(c=>place(c,depth+1)); };
+        sortKids(this.roots||[]).forEach(r=>place(r,0));
+        const connect=node=>{ const k=node.children; if(k.length){ const tx=node._x+20,yTop=node._y+H,yBot=Math.max(...k.map(c=>c._y+H/2));
+            paths.push(`M${tx},${yTop} L${tx},${yBot}`); k.forEach(c=>paths.push(`M${tx},${c._y+H/2} L${c._x},${c._y+H/2}`)); } k.forEach(connect); };
+        (this.roots||[]).forEach(connect);
+        const width=Math.max(200,...boxes.map(b=>b.x+b.w))+20, height=Math.max(120,...boxes.map(b=>b.y+b.h))+14;
+        return {boxes,paths,width,height};
+      },
+      regions(){
+        const boxes=this.layout.boxes; const runs=[]; let cur=null;
+        boxes.forEach(b=>{ const k=b.gkey;
+          if(!k){ cur=null; return; }
+          if(cur && cur.key===k) cur.boxes.push(b); else { cur={key:k,boxes:[b]}; runs.push(cur); } });
+        const PX=10,PT=24,PB=6;
+        return runs.filter(r=>r.boxes.length>=2).map((r,i)=>{
+          const x=Math.max(0,Math.min(...r.boxes.map(b=>b.x))-PX), y=Math.max(0,Math.min(...r.boxes.map(b=>b.y))-PT);
+          const w=Math.max(...r.boxes.map(b=>b.x+b.w))+PX-x, h=Math.max(...r.boxes.map(b=>b.y+b.h))+PB-y;
+          return {key:'r'+i,label:r.key,count:r.boxes.length,x,y,w,h};
+        });
+      }
+    },
+    methods:{
+      hexToRgba(hex,a){ const h=String(hex).replace('#',''); const s=h.length===3?h.split('').map(c=>c+c).join(''):h; const n=parseInt(s,16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; },
+      regionStyle(label,x,y,w,h){ const c=this.tagStyle(label); return { position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:h+'px',borderRadius:'10px',pointerEvents:'none',background:this.hexToRgba(c.backgroundColor,0.5),border:'1px solid '+this.hexToRgba(c.color,0.32) }; },
+      labelColor(label){ return this.tagStyle(label).color; }
+    },
+    template:`
+      <div v-if="!roots || !roots.length" class="nv-empty">該当データがありません。</div>
+      <div v-else class="nv-tree">
+        <div class="nv-tree-inner" :style="{width:layout.width+'px',height:layout.height+'px'}">
+          <div v-for="rg in regions" :key="rg.key" :style="regionStyle(rg.label,rg.x,rg.y,rg.w,rg.h)">
+            <span style="position:absolute;left:9px;top:3px;font-size:10px;font-weight:600;white-space:nowrap" :style="{color:labelColor(rg.label)}">{{ rg.label }}<span v-if="rg.count>1" style="opacity:.65"> ・{{ rg.count }}名</span></span>
+          </div>
+          <svg :width="layout.width" :height="layout.height">
+            <path v-for="(d,i) in layout.paths" :key="i" :d="d" fill="none" stroke="#cfceca" stroke-width="1.5"></path>
+          </svg>
+          <div v-for="b in layout.boxes" :key="b.key" class="nv-node" :style="{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'}" @click="pick(b.node.member)">
+            <span class="nv-av" style="width:32px;height:32px">
+              <img v-if="b.node.member.hasPhoto" :src="b.node.member.photo"><template v-else>{{ b.node.member.avatarText }}</template>
+            </span>
+            <span style="min-width:0;flex:1;overflow:hidden">
+              <span class="nn-name"><span>{{ b.node.member.name }}</span><span v-if="b.node.member.mbti" class="nv-tag" :style="tagStyle(b.node.member.mbti)" style="padding:1px 6px;flex:none">{{ b.node.member.mbti }}</span></span>
+              <span class="nn-role">{{ b.node.line2 }}</span>
+            </span>
+          </div>
+        </div>
+      </div>`
+  };
+
+  // プロジェクト・会社: インデント式ツリー(再帰・折りたたみ)
+  const IndentNode = {
+    name:'indent-node',
+    props:['node','level','tagStyle','pick'],
+    data(){ return { expanded:true }; },
+    computed:{ hasKids(){ return this.node.children && this.node.children.length>0; } },
+    template:`
+      <div>
+        <div class="nv-irow" @click="pick(node.member)">
+          <span v-if="hasKids" class="nv-chev" :style="{transform: expanded ? 'rotate(90deg)':'rotate(0)'}" @click.stop="expanded=!expanded">▶</span>
+          <span v-else class="nv-chev sp">·</span>
+          <span class="nv-av" style="width:24px;height:24px"><img v-if="node.member.hasPhoto" :src="node.member.photo"><template v-else>{{ node.member.avatarText }}</template></span>
+          <span class="nv-name" style="font-size:13px">{{ node.member.name }}</span>
+          <span class="nv-role">{{ node.line2 }}</span>
+          <span class="nv-spacer"></span>
+          <span v-if="node.badge" class="nv-tag" :style="tagStyle('工数')">{{ node.badge }}</span>
+        </div>
+        <div v-if="expanded && hasKids" class="nv-ikids">
+          <indent-node v-for="c in node.children" :key="c._id" :node="c" :level="level+1" :tag-style="tagStyle" :pick="pick"></indent-node>
+        </div>
+      </div>`
+  };
+
+  // 複数選択フィルタ（チェックボックス式ドロップダウン）
+  const MultiFilter = {
+    props:{ options:{type:Array,default:()=>[]}, modelValue:{type:Array,default:()=>[]}, placeholder:{type:String,default:'すべて'} },
+    emits:['update:modelValue'],
+    data(){ return { open:false }; },
+    computed:{
+      summary(){ const v=this.modelValue||[]; if(!v.length) return this.placeholder; if(v.length===1) return v[0]; return v.length+'件選択'; }
+    },
+    methods:{
+      isSel(o){ return (this.modelValue||[]).includes(o); },
+      toggle(o){ const v=(this.modelValue||[]).slice(); const i=v.indexOf(o); if(i>=0) v.splice(i,1); else v.push(o); this.$emit('update:modelValue',v); },
+      clear(){ this.$emit('update:modelValue',[]); },
+      onDoc(e){ if(this.$el && !this.$el.contains(e.target)) this.open=false; }
+    },
+    mounted(){ document.addEventListener('mousedown',this.onDoc); },
+    beforeUnmount(){ document.removeEventListener('mousedown',this.onDoc); },
+    template:`
+      <div class="nv-ms">
+        <button type="button" class="nv-ms-btn" :class="{active:(modelValue||[]).length}" @click="open=!open">
+          <span class="nv-ms-sum" :class="{ph:!(modelValue||[]).length}">{{ summary }}</span><span class="nv-ms-caret">▾</span>
+        </button>
+        <div v-if="open" class="nv-ms-pop">
+          <button type="button" class="nv-ms-opt clear" @click="clear">すべて（解除）</button>
+          <label v-for="o in options" :key="o" class="nv-ms-opt">
+            <input type="checkbox" :checked="isSel(o)" @change="toggle(o)"><span>{{ o }}</span>
+          </label>
+          <div v-if="!options.length" class="nv-ms-empty">選択肢がありません</div>
+        </div>
+      </div>`
+  };
+
+  const { createApp, ref, computed, reactive, watch } = Vue;
+  const app = createApp({
+    setup(){
+      const members=ref([]), lastUpdated=ref('-'), error=ref('');
+      const view=ref('list');
+      const q=ref(''),fCompany=ref([]),fAssignment=ref([]),fProject=ref([]),groupBy=ref(''),sortBy=ref('name');
+      const fRank1=ref(''),fRank2=ref(''),fGrade=ref(''),fCert=ref('');
+      const openGroups=ref({}), selected=ref(null), selectedHtml=ref(''), peekFull=ref(false);
+      const mbtiRotX=ref(-24),mbtiRotY=ref(38);
+      const _nowYM={y:new Date().getFullYear(),mo:new Date().getMonth()+1};
+      const capCount=ref(12), capStart=ref(addMonthsYM(_nowYM,-Math.floor((12-1)/2))), capSort=ref('free');
+      const projCount=ref(3), projStart=ref(_nowYM), projOnlyActive=ref(false);
+      // 編集機能の状態
+      const editMode=ref(false), editPassword=ref(''), pwOpen=ref(false), pwInput=ref(''), pwError=ref('');
+      const editing=ref(false), isNew=ref(false), draft=ref(''), draftFile=ref(''), showPreview=ref(false);
+      const editError=ref(''), saving=ref(false), toastMsg=ref(''), toastType=ref('ok');
+      const formMode=ref(true), fileNameTouched=ref(false);
+      const mbtiTypes=['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP'];
+      const form=reactive(Object.assign({photo:'',assignments:[],projects:[],monthly:[],ranks:[],certs:[],experience:[],freeText:'',_extra:[]}, Object.fromEntries(FIELDS_SCHEMA.map(f=>[f.key,'']))));
+
+      const TITLES={list:'メンバー一覧',org:'組織図',projects:'プロジェクト',capacity:'要員状況',companies:'会社',mbti:'MBTIマッピング'};
+      const viewTitle=computed(()=>TITLES[view.value]||'');
+      const uniq=vals=>Array.from(new Set(vals.map(v=>String(v||'').trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'ja'));
+      const idMap=computed(()=>{ const m={}; for(const x of members.value) m[x.id]=x; return m; });
+      const supName=id=>{ const m=idMap.value[id]; return m?m.name:''; };
+      const peekAssignments=computed(()=> (selected.value&&selected.value.assignments)?selected.value.assignments.filter(a=>a.name):[]);
+
+      const companyOptions=computed(()=>uniq(members.value.map(m=>m.company)));
+      const assignmentOptions=computed(()=>uniq(members.value.flatMap(m=>m.assignments.map(a=>a.name).concat(m.assignmentTop))));
+      const projectOptions=computed(()=>uniq(members.value.flatMap(m=>m.projects.map(p=>p.name))));
+      const certOptions=computed(()=>uniq(members.value.flatMap(m=>(m.certs||[]).map(c=>c.name))));
+      const visibleMonths=computed(()=>Array.from({length:Math.max(1,capCount.value)},(_,i)=>addMonthsYM(capStart.value,i)));
+      const visibleMonthKeys=computed(()=>visibleMonths.value.map(ymLabel));
+      const shiftCap=d=>{ capStart.value=addMonthsYM(capStart.value,d); };
+      const capToNow=()=>{ const n={y:new Date().getFullYear(),mo:new Date().getMonth()+1}; capStart.value=addMonthsYM(n,-Math.floor((capCount.value-1)/2)); };
+      watch(capCount,()=>capToNow());
+      const projVisibleMonths=computed(()=>Array.from({length:Math.max(1,projCount.value)},(_,i)=>addMonthsYM(projStart.value,i)));
+      const projVisibleKeys=computed(()=>projVisibleMonths.value.map(ymLabel));
+      const shiftProj=d=>{ projStart.value=addMonthsYM(projStart.value,d); };
+      const projToNow=()=>{ projStart.value={y:new Date().getFullYear(),mo:new Date().getMonth()+1}; };
+      const filtered=computed(()=>{
+        const query=q.value.toLowerCase();
+        return members.value.filter(m=>{
+          if(query&&!m._search.includes(query)) return false;
+          if(fCompany.value.length&&!fCompany.value.includes(m.company.trim())) return false;
+          if(fAssignment.value.length&&!m.assignmentNames.some(n=>fAssignment.value.includes(n))) return false;
+          if(fProject.value.length&&!m.projects.some(p=>fProject.value.includes(p.name))) return false;
+          if((fRank1.value||fRank2.value||fGrade.value)&&!(m.ranks||[]).some(r=>(!fRank1.value||r.tier1===fRank1.value)&&(!fRank2.value||r.tier2===fRank2.value)&&(!fGrade.value||r.grade===fGrade.value))) return false;
+          if(fCert.value&&!(m.certs||[]).some(c=>c.name===fCert.value)) return false;
+          return true;
+        });
+      });
+
+      const sortMembers=list=>{
+        const arr=list.slice();
+        if(sortBy.value==='company') arr.sort((a,b)=>(a.company||'').localeCompare(b.company||'','ja')||a.name.localeCompare(b.name,'ja'));
+        else if(sortBy.value==='tenure') arr.sort((a,b)=>b.tenureMonths-a.tenureMonths||a.name.localeCompare(b.name,'ja'));
+        else if(sortBy.value==='mbti') arr.sort((a,b)=>(a.mbti||'zzz').localeCompare(b.mbti||'zzz')||a.name.localeCompare(b.name,'ja'));
+        else arr.sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+        return arr;
+      };
+      const listGroups=computed(()=>{
+        const list=sortMembers(filtered.value);
+        if(!groupBy.value) return [{key:'_all',name:null,members:list}];
+        const map={};
+        for(const m of list){
+          let keys;
+          if(groupBy.value==='company') keys=[(m.company||'').trim()||'未設定'];
+          else { let names=(m.assignmentNames&&m.assignmentNames.length)?m.assignmentNames:['未設定'];
+            if(fAssignment.value.length) names=names.filter(n=>fAssignment.value.includes(n));
+            keys=names.length?names:['未設定']; }
+          for(const k of keys){ (map[k]=map[k]||[]).push(m); }
+        }
+        return Object.entries(map).map(([name,ms])=>({key:name,name,members:ms}))
+          .sort((a,b)=>a.name==='未設定'?1:b.name==='未設定'?-1:a.name.localeCompare(b.name,'ja'));
+      });
+
+      const orgRoots=computed(()=>buildOrgRoots(filtered.value));
+      const projectTrees=computed(()=>buildProjectTrees(filtered.value,projVisibleKeys.value,projOnlyActive.value));
+      const companyTrees=computed(()=>buildCompanyTrees(filtered.value));
+      const mbti3dPlot=computed(()=>buildMbti3d(filtered.value));
+      const mbtiUnmapped=computed(()=>filtered.value.filter(m=>!m.mbti).map(m=>({name:m.name,reason:m.mbtiRaw?'MBTI値を認識できません':'MBTI未入力'})));
+
+      const fmt=n=>fmtNum(n);
+      const capCellStyle=cell=>{
+        if(cell.total<=0.001) return {backgroundColor:'var(--nv-hover)',color:'var(--nv-text-3)'}; // 対象なし
+        if(cell.avail<-0.001) return {backgroundColor:'#fbe4e2',color:'#a3312a'};                  // 逼迫
+        return {backgroundColor:'#e9f3ec',color:'var(--nv-text)'};                                 // 通常
+      };
+      const capRows=computed(()=>{
+        const months=visibleMonthKeys.value;
+        const rows=filtered.value.map(m=>{
+          const cap=m.capacity||0;
+          const cells=months.map(mk=>{
+            let total=0; const parts=[];
+            for(const e of m.monthly){ if(e.month===mk){ total+=e.effort; parts.push({project:e.project||'(無題)',effort:e.effort}); } }
+            total=Math.round(total*100)/100; const avail=Math.round((cap-total)*100)/100;
+            return {month:mk,total,avail,cap,parts};
+          });
+          const freeSum=Math.round(cells.reduce((s,c)=>s+Math.max(0,c.avail),0)*100)/100;
+          return {member:m,cells,freeSum};
+        });
+        if(capSort.value==='free') rows.sort((a,b)=>b.freeSum-a.freeSum||a.member.name.localeCompare(b.member.name,'ja'));
+        else if(capSort.value==='busy') rows.sort((a,b)=>a.freeSum-b.freeSum||a.member.name.localeCompare(b.member.name,'ja'));
+        else rows.sort((a,b)=>a.member.name.localeCompare(b.member.name,'ja'));
+        return rows;
+      });
+      const peekMonthly=computed(()=>{
+        const m=selected.value; if(!m||!m.monthly) return [];
+        return visibleMonthKeys.value.map(mk=>{
+          let total=0; const parts=[];
+          for(const e of m.monthly){ if(e.month===mk){ total+=e.effort; parts.push({project:e.project||'(無題)',effort:e.effort}); } }
+          total=Math.round(total*100)/100; const avail=Math.round(((m.capacity||0)-total)*100)/100;
+          return {month:mk,total,avail,parts};
+        });
+      });
+
+      const toggleGroup=k=>{ openGroups.value[k]=openGroups.value[k]===false?true:false; };
+      const resetFilters=()=>{ q.value='';fCompany.value=[];fAssignment.value=[];fProject.value=[];fRank1.value='';fRank2.value='';fGrade.value='';fCert.value=''; };
+      const onImgErr=(e,m)=>{ m.hasPhoto=false; e.target.style.display='none'; };
+
+      const openPeek=m=>{
+        selected.value=m; peekFull.value=false; editing.value=false; isNew.value=false; editError.value='';
+        const html=renderMd(freeTextMarkdown(m.text||''));
+        selectedHtml.value=(html&&html.trim())?html:'';
+      };
+      const closePeek=()=>{ selected.value=null; peekFull.value=false; editing.value=false; isNew.value=false; };
+
+      // ---- 編集機能 ----
+      const NEW_TEMPLATE=[
+        '## 写真','default.jpg','','## メールアドレス','','','## 名前（姓）','','','## 名前（名）','','',
+        '## 会社','','','## 会社ロール','','','## 会社上司','','',
+        '## 配属','|配属|配属ロール|配属上位者|','|---|---|---|','','## 配属日','','',
+        '## プロジェクト','|プロジェクト|プロジェクトロール|プロジェクト上位者|','|---|---|---|','',
+        '## 月次稼働','|年月|プロジェクト|工数(人月)|','|---|---|---|','',
+        '## 稼働上限','1.0','',
+        '## ランク','|一層|二層|グレード|','|---|---|---|','',
+        '## 資格','|資格名|取得年月|','|---|---|','',
+        '## 過去の案件経験','|案件名|期間|役割|業種|使用技術|','|---|---|---|---|---|','',
+        '## MBTI','',''
+      ].join('\n');
+      const draftPreviewHtml=computed(()=>renderMd(draft.value||''));
+      const draftAvatar=computed(()=>{
+        if(formMode.value){ const nm=String(form.lastName||form.firstName||'').trim(); return (nm||'?').slice(0,1); }
+        const s=parseMarkdown(draft.value||'').sections; const nm=plainText(sectionRaw(s,FIELD.lastName))||plainText(sectionRaw(s,FIELD.name)); return (nm||'?').slice(0,1);
+      });
+      const authHeaders=()=>({'X-Edit-Password':editPassword.value});
+      const esc=v=>String(v==null?'':v).trim();
+      const memberOptions=computed(()=> members.value.map(m=>({id:m.id,name:m.name})).sort((a,b)=>a.name.localeCompare(b.name,'ja')));
+      const defaultFileName=computed(()=>{
+        const c=esc(form.company),ln=esc(form.lastName),fn=esc(form.firstName);
+        if(!c&&!ln&&!fn) return '';
+        const base=`${c}_${ln}${fn}`.replace(/[\\\/\s]/g,'');
+        return base?base+'.md':'';
+      });
+      const rawSectionBody=(md,name)=>{
+        const lines=(md||'').split(/\r?\n/); let start=-1;
+        for(let i=0;i<lines.length;i++){ const h=lines[i].match(/^##\s+(.*)$/); if(h&&h[1].trim()===name){ start=i+1; break; } }
+        if(start===-1) return '';
+        let end=lines.length; for(let i=start;i<lines.length;i++){ if(/^##\s+/.test(lines[i])){ end=i; break; } }
+        return lines.slice(start,end).join('\n').replace(/^\n+|\s+$/g,'');
+      };
+      // Markdown下書き -> フォーム（スキーマ駆動）
+      const parseFormFromDraft=()=>{
+        const s=parseMarkdown(draft.value||'').sections; const t=keys=>plainText(sectionRaw(s,keys));
+        FIELDS_SCHEMA.forEach(f=>{
+          const raw=t(FIELD[f.field]);
+          form[f.key]= f.type==='member' ? cleanId(raw) : f.type==='mbti' ? (normMbti(raw)||raw) : raw;
+        });
+        form.photo=t(FIELD.photo);
+        form.assignments=buildAssignments(sectionRaw(s,FIELD.assignment),t(FIELD.assignmentRole),t(FIELD.assignmentSupervisorId))
+          .filter(a=>a.name||a.role||a.supervisorId).map(a=>({name:a.name,role:a.role,supervisorId:a.supervisorId}));
+        form.projects=buildProjects(sectionRaw(s,FIELD.project)).map(p=>({name:p.name,role:p.role,supervisorId:p.supervisorId,effort:p.effort}));
+        form.monthly=buildMonthly(sectionRaw(s,FIELD.monthly)).map(e=>({month:e.monthRaw||e.month,project:e.project,effort:e.effortRaw}));
+        form.ranks=buildRank(sectionRaw(s,FIELD.rank)).map(r=>({tier1:r.tier1,tier2:r.tier2,grade:r.grade}));
+        form.certs=buildCerts(sectionRaw(s,FIELD.cert)).map(c=>({name:c.name,date:c.date}));
+        form.experience=buildExperience(sectionRaw(s,FIELD.experience)).map(e=>({name:e.name,period:e.period,role:e.role,industry:e.industry,tech:e.tech}));
+        form.freeText=rawSectionBody(draft.value,'自由記述');
+        const known=new Set([].concat.apply([],Object.values(FIELD)).map(normKey)); known.add(normKey('自由記述'));
+        form._extra=Object.keys(s).filter(k=>!known.has(normKey(k))).map(k=>({name:k,body:rawSectionBody(draft.value,k)}));
+      };
+      // フォーム -> Markdown下書き（スキーマ駆動・SERIALIZE_ORDER の順）
+      const serializeFormToDraft=()=>{
+        const L=[]; const sec=(name,body)=>{ L.push('## '+name); L.push(body); L.push(''); };
+        const byKey=Object.fromEntries(FIELDS_SCHEMA.map(f=>[f.key,f]));
+        const asgTable=()=>{ const ar=form.assignments.filter(a=>esc(a.name)||esc(a.role)||esc(a.supervisorId));
+          return ['|配属|配属ロール|配属上位者|','|---|---|---|'].concat(ar.map(a=>`|${esc(a.name)}|${esc(a.role)}|${esc(a.supervisorId)}|`)).join('\n'); };
+        const projTable=()=>{ const pr=form.projects.filter(p=>esc(p.name)||esc(p.role)||esc(p.supervisorId));
+          return ['|プロジェクト|プロジェクトロール|プロジェクト上位者|','|---|---|---|'].concat(pr.map(p=>`|${esc(p.name)}|${esc(p.role)}|${esc(p.supervisorId)}|`)).join('\n'); };
+        const monthlyTable=()=>{ const rs=form.monthly.filter(e=>esc(e.month)||esc(e.project)||esc(e.effort));
+          return ['|年月|プロジェクト|工数(人月)|','|---|---|---|'].concat(rs.map(e=>`|${esc(e.month)}|${esc(e.project)}|${esc(e.effort)}|`)).join('\n'); };
+        const rankTable=()=>{ const rs=form.ranks.filter(r=>esc(r.tier1)||esc(r.tier2)||esc(r.grade));
+          return ['|一層|二層|グレード|','|---|---|---|'].concat(rs.map(r=>`|${esc(r.tier1)}|${esc(r.tier2)}|${esc(r.grade)}|`)).join('\n'); };
+        const certTable=()=>{ const rs=form.certs.filter(c=>esc(c.name)||esc(c.date));
+          return ['|資格名|取得年月|','|---|---|'].concat(rs.map(c=>`|${esc(c.name)}|${esc(c.date)}|`)).join('\n'); };
+        const expTable=()=>{ const rs=form.experience.filter(e=>esc(e.name)||esc(e.period)||esc(e.role)||esc(e.industry)||esc(e.tech));
+          return ['|案件名|期間|役割|業種|使用技術|','|---|---|---|---|---|'].concat(rs.map(e=>`|${esc(e.name)}|${esc(e.period)}|${esc(e.role)}|${esc(e.industry)}|${esc(e.tech)}|`)).join('\n'); };
+        SERIALIZE_ORDER.forEach(k=>{
+          if(k==='@photo'){ sec('写真', esc(form.photo)||'default.jpg'); return; }
+          if(k==='@assignments'){ sec('配属', asgTable()); return; }
+          if(k==='@projects'){ sec('プロジェクト', projTable()); return; }
+          if(k==='@monthly'){ if(form.monthly.some(e=>esc(e.month)||esc(e.project)||esc(e.effort))) sec('月次稼働', monthlyTable()); return; }
+          if(k==='capacity'){ if(esc(form.capacity)) sec('稼働上限', esc(form.capacity)); return; }
+          if(k==='@rank'){ if(form.ranks.some(r=>esc(r.tier1)||esc(r.tier2)||esc(r.grade))) sec('ランク', rankTable()); return; }
+          if(k==='@cert'){ if(form.certs.some(c=>esc(c.name)||esc(c.date))) sec('資格', certTable()); return; }
+          if(k==='@experience'){ if(form.experience.some(e=>esc(e.name)||esc(e.period)||esc(e.role)||esc(e.industry)||esc(e.tech))) sec('過去の案件経験', expTable()); return; }
+          if(k==='@freeText'){ if(esc(form.freeText)) sec('自由記述', String(form.freeText).replace(/\s+$/,'')); return; }
+          if(k==='@extra'){ (form._extra||[]).forEach(x=>{ if(esc(x.body)) sec(x.name, String(x.body).replace(/\s+$/,'')); }); return; }
+          const f=byKey[k]; if(f) sec(f.section, esc(form[f.key]));
+        });
+        draft.value=L.join('\n').replace(/\n{3,}/g,'\n\n').replace(/\s+$/,'')+'\n';
+      };
+      const setFormMode=(toForm)=>{
+        if(toForm===formMode.value) return;
+        if(toForm){ parseFormFromDraft(); formMode.value=true; }
+        else { serializeFormToDraft(); formMode.value=false; showPreview.value=false; }
+      };
+      const addAssignment=()=>{ form.assignments.push({name:'',role:'',supervisorId:''}); };
+      const addProject=()=>{ form.projects.push({name:'',role:'',supervisorId:'',effort:''}); };
+      const addMonthly=()=>{ form.monthly.push({month:'',project:'',effort:''}); };
+      const addRank=()=>{ form.ranks.push({tier1:'',tier2:'',grade:''}); };
+      const addCert=()=>{ form.certs.push({name:'',date:''}); };
+      const addExperience=()=>{ form.experience.push({name:'',period:'',role:'',industry:'',tech:''}); };
+      watch(defaultFileName,(v)=>{ if(isNew.value&&!fileNameTouched.value) draftFile.value=v; });
+      const toast=(msg,type)=>{ toastMsg.value=msg; toastType.value=type||'ok'; setTimeout(()=>{ if(toastMsg.value===msg) toastMsg.value=''; },2600); };
+      const setSection=(md,name,value)=>{
+        const lines=(md||'').split(/\r?\n/); const key='##'+name.replace(/\s+/g,''); let start=-1;
+        for(let i=0;i<lines.length;i++){ if(lines[i].replace(/\s+/g,'')===key){ start=i; break; } }
+        if(start===-1) return (md.replace(/\s*$/,''))+`\n\n## ${name}\n${value}\n`;
+        let end=lines.length; for(let i=start+1;i<lines.length;i++){ if(/^##\s+/.test(lines[i])){ end=i; break; } }
+        return lines.slice(0,start+1).concat([value,''],lines.slice(end)).join('\n');
+      };
+      const startEdit=()=>{ editing.value=true; isNew.value=false; draft.value=selected.value.text||''; draftFile.value=selected.value.file; showPreview.value=false; editError.value=''; peekFull.value=false; formMode.value=true; fileNameTouched.value=true; parseFormFromDraft(); };
+      const startNew=()=>{ selected.value={__new:true,name:'新規メンバー'}; editing.value=true; isNew.value=true; draft.value=NEW_TEMPLATE; draftFile.value=''; showPreview.value=false; editError.value=''; formMode.value=true; fileNameTouched.value=false; parseFormFromDraft(); };
+      const cancelEdit=()=>{ editing.value=false; if(isNew.value) selected.value=null; isNew.value=false; editError.value=''; };
+      const toggleMode=()=>{ if(editMode.value){ editMode.value=false; if(editing.value) cancelEdit(); } else { pwInput.value=''; pwError.value=''; pwOpen.value=true; } };
+      const submitPassword=async()=>{
+        pwError.value=''; const pw=pwInput.value;
+        if(!pw){ pwError.value='パスワードを入力してください'; return; }
+        try{
+          const res=await fetch('/api/members',{method:'POST',headers:{'X-Edit-Password':pw,'Content-Type':'application/json'},body:'{}'});
+          if(res.status===401){ pwError.value='パスワードが違います'; return; }
+          editPassword.value=pw; editMode.value=true; pwOpen.value=false; toast('編集モードに切り替えました');
+        }catch(e){ pwError.value='サーバに接続できません'; }
+      };
+      const saveEdit=async()=>{
+        editError.value='';
+        if(formMode.value) serializeFormToDraft();
+        if(isNew.value && !draftFile.value.trim() && defaultFileName.value) draftFile.value=defaultFileName.value;
+        // 必須項目チェック（スキーマ駆動）
+        const rs=parseMarkdown(draft.value||'').sections;
+        const missing=FIELDS_SCHEMA.filter(f=>f.required).filter(f=>!plainText(sectionRaw(rs,FIELD[f.field])).trim()).map(f=>f.label);
+        if(missing.length){ editError.value='必須項目が未入力です: '+missing.join('・'); return; }
+        try{
+          if(isNew.value){
+            let f=draftFile.value.trim(); if(!f){ editError.value='ファイル名を入力してください'; return; }
+            if(!/\.md$/i.test(f)) f+='.md';
+            saving.value=true;
+            const res=await fetch('/api/members',{method:'POST',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({file:f,content:draft.value})});
+            saving.value=false;
+            if(res.status===200){ await load(); editing.value=false; isNew.value=false; selected.value=members.value.find(m=>m.file===f)||null; toast('作成しました'); }
+            else if(res.status===409) editError.value='そのファイル名は既に存在します';
+            else if(res.status===401){ editError.value='パスワードが違います'; editMode.value=false; }
+            else if(res.status===400) editError.value='ファイル名が不正です（.md・スラッシュや記号は不可）';
+            else editError.value='保存に失敗しました（'+res.status+'）';
+          } else {
+            saving.value=true; const file=selected.value.file;
+            const res=await fetch('/api/members/'+encodeURIComponent(file),{method:'PUT',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({content:draft.value})});
+            saving.value=false;
+            if(res.status===200){ await load(); editing.value=false; selected.value=members.value.find(m=>m.file===file)||null; toast('保存しました'); }
+            else if(res.status===401){ editError.value='パスワードが違います'; editMode.value=false; }
+            else if(res.status===404) editError.value='ファイルが見つかりません';
+            else editError.value='保存に失敗しました（'+res.status+'）';
+          }
+        }catch(e){ saving.value=false; editError.value='サーバに接続できません'; }
+      };
+      const deleteMember=async()=>{
+        if(!selected.value||isNew.value) return;
+        const nm=selected.value.name, file=selected.value.file;
+        if(!confirm(`「${nm}」を削除します。元に戻せません。よろしいですか?`)) return;
+        try{
+          const res=await fetch('/api/members/'+encodeURIComponent(file),{method:'DELETE',headers:authHeaders()});
+          if(res.status===200){ await load(); selected.value=null; editing.value=false; toast('削除しました'); }
+          else if(res.status===401){ editError.value='パスワードが違います'; editMode.value=false; }
+          else toast('削除に失敗しました','error');
+        }catch(e){ toast('サーバに接続できません','error'); }
+      };
+      const onPhotoPick=async(e)=>{
+        const file=e.target.files&&e.target.files[0]; if(!file) return;
+        const ext=((file.name.split('.').pop())||'jpg').toLowerCase();
+        const idBase=(esc(form.id)||plainText(sectionRaw(parseMarkdown(draft.value||'').sections,FIELD.publicId))||draftFile.value.replace(/\.md$/i,'')||'photo').replace(/[\\\/\s]/g,'');
+        const photoName=`${idBase}.${ext}`;
+        try{
+          const buf=await file.arrayBuffer();
+          const res=await fetch('/api/photos',{method:'POST',headers:{...authHeaders(),'X-File-Name':photoName},body:buf});
+          if(res.status===200){ form.photo=photoName; if(!formMode.value) draft.value=setSection(draft.value,'写真',photoName); toast('写真をアップロードしました'); }
+          else if(res.status===401){ editError.value='パスワードが違います'; editMode.value=false; }
+          else toast('写真アップロードに失敗しました','error');
+        }catch(err){ toast('サーバに接続できません','error'); }
+        e.target.value='';
+      };
+
+      const clamp=(v,mn,mx)=>Math.max(mn,Math.min(mx,v));
+      const setMbti=(x,y)=>{ mbtiRotX.value=clamp(x,-75,75); mbtiRotY.value=clamp(y,-180,180); };
+      const rotateMbti=(dx,dy)=>setMbti(mbtiRotX.value+dx,mbtiRotY.value+dy);
+      const resetMbti=()=>setMbti(-24,38);
+
+      // 自己診断（?selftest=1 で起動時に実行しコンソール出力）— 単一HTMLのままの回帰確認
+      function runSelfTests(){
+        const R=[]; const A=(n,c)=>R.push({n,pass:!!c});
+        A('members loaded', members.value.length>0);
+        A('all have id', members.value.every(m=>m.id));
+        A('all have name', members.value.every(m=>m.name));
+        A('all have _search', members.value.every(m=>typeof m._search==='string'));
+        A('parseTable keeps empty middle cell', (()=>{ const r=parseTable(['|a|b|c|','|---|---|---|','|x||z|'],0)[0]; return r.a==='x'&&r.b===''&&r.c==='z'; })());
+        A('normMbti fullwidth+suffix', normMbti('ｉｓｆｊ-A')==='ISFJ');
+        A('tagStyle deterministic', tagStyle('社A').backgroundColor===tagStyle('社A').backgroundColor);
+        const syn='## メールアドレス\na@b.com\n## 名前（姓）\n山\n## 名前（名）\n田\n## 会社\nX社\n## 配属\n|配属|配属ロール|配属上位者|\n|---|---|---|\n|開発|LD|a@b.com|\n|営業|MB||\n## MBTI\nISFP-A\n## 自由記述\nメモ';
+        const nm=normalizeMember(parseMarkdown(syn),'x.md');
+        A('normalize id from メールアドレス', nm.id==='a@b.com');
+        A('normalize multi-配属 (2)', nm.assignments.length===2);
+        A('normalize empty-supervisor row', nm.assignments[1] && nm.assignments[1].supervisorId==='');
+        A('normalize mbti ISFP', nm.mbti==='ISFP');
+        A('normalize freeText', (nm.freeText||'').includes('メモ'));
+        A('公開ID 互換', normalizeMember(parseMarkdown('## 公開ID\nlegacy1\n\n## 名前（姓）\nA'),'y.md').id==='legacy1');
+        A('旧ファイル: 新セクション無しでも読める', (()=>{ const o=normalizeMember(parseMarkdown(syn),'x.md'); return o.monthly.length===0 && o.ranks.length===0 && o.capacity===1; })());
+        const synB='## メールアドレス\nb@b.com\n## 名前（姓）\nB\n## 稼働上限\n0.8\n## 月次稼働\n|年月|プロジェクト|工数(人月)|\n|---|---|---|\n|2026/01|PJX|0.5|\n|2026/01|PJY|0.3|\n## ランク\n|一層|二層|グレード|\n|---|---|---|\n|PM|設計|A|\n## 資格\n|資格名|取得年月|\n|---|---|\n|基本情報|2019/10|\n## 過去の案件経験\n|案件名|期間|役割|業種|使用技術|\n|---|---|---|---|---|\n|旧PJ|2020/04〜2021/03|SE|製造|Java|';
+        const nmB=normalizeMember(parseMarkdown(synB),'b.md');
+        A('稼働上限 0.8', nmB.capacity===0.8);
+        A('月次稼働 2行', nmB.monthly.length===2);
+        A('月次 年月キー正規化', nmB.monthly[0].month==='2026/01');
+        A('月次 工数を数値化', nmB.monthly[0].effort===0.5);
+        A('ランク解釈', nmB.ranks.length===1 && nmB.ranks[0].tier1==='PM' && nmB.ranks[0].tier2==='設計' && nmB.ranks[0].grade==='A');
+        A('資格解釈', nmB.certs.length===1 && nmB.certs[0].name==='基本情報' && nmB.certs[0].date==='2019/10');
+        A('案件経験解釈', nmB.experience.length===1 && nmB.experience[0].tech==='Java');
+        A('稼働上限 未設定で既定1', normalizeMember(parseMarkdown('## 名前（姓）\nC'),'c.md').capacity===1);
+        const passed=R.filter(r=>r.pass).length;
+        console.log(`[selftest] ${passed}/${R.length} passed`, R.filter(r=>!r.pass).map(r=>r.n));
+        window.__selftest={passed,total:R.length,failed:R.filter(r=>!r.pass).map(r=>r.n)};
+        return window.__selftest;
+      }
+      async function load(){
+        error.value=''; members.value=[];
+        let files=await tryManifest(BASE); if(!files||!files.length) files=await tryDirectoryListing(BASE);
+        if(!files||!files.length){ error.value='Profile ディレクトリが見つかりません。'; return; }
+        // 並列読み込み（同時16・順序保持）
+        const loaded=await mapPool(files, 16, async(f)=>{
+          const url=`${BASE}${encodeURI(String(f).replace(/\\/g,'/'))}`;
+          const text=await fetchText(url);
+          const m=normalizeMember(parseMarkdown(text),f); m.text=text; return m;
+        });
+        members.value=loaded.filter(Boolean); lastUpdated.value=new Date().toLocaleTimeString('ja-JP');
+        if(new URLSearchParams(location.search).has('selftest')) runSelfTests();
+      }
+      load();
+
+      return { members,lastUpdated,error,view,viewTitle,q,fCompany,fAssignment,fProject,fRank1,fRank2,fGrade,fCert,groupBy,sortBy,openGroups,
+        selected,selectedHtml,peekFull,mbtiRotX,mbtiRotY,
+        companyOptions,assignmentOptions,projectOptions,certOptions,filtered,listGroups,orgRoots,projectTrees,companyTrees,mbti3dPlot,mbtiUnmapped,
+        supName,peekAssignments,tagStyle,toggleGroup,resetFilters,onImgErr,openPeek,closePeek,setMbti,rotateMbti,resetMbti,
+        editMode,pwOpen,pwInput,pwError,editing,isNew,draft,draftFile,showPreview,editError,saving,toastMsg,toastType,
+        draftPreviewHtml,draftAvatar,toggleMode,submitPassword,startEdit,startNew,cancelEdit,saveEdit,deleteMember,onPhotoPick,
+        formMode,fileNameTouched,mbtiTypes,form,memberOptions,defaultFileName,setFormMode,addAssignment,addProject,
+        capStart,capCount,capSort,visibleMonths,visibleMonthKeys,shiftCap,capToNow,capRows,peekMonthly,fmt,capCellStyle,
+        projCount,projStart,projVisibleKeys,shiftProj,projToNow,projOnlyActive,
+        addMonthly,addRank,addCert,addExperience,rankTier1:RANK_TIER1,rankTier2:RANK_TIER2,rankGrade:RANK_GRADE,
+        fieldsSchema:FIELDS_SCHEMA };
+    }
+  });
+  app.component('cascade-tree',CascadeTree);
+  app.component('indent-node',IndentNode);
+  app.component('multi-filter',MultiFilter);
+  app.mount('#app');
+  </script>
+</body>
+</html>
