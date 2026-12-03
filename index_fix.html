@@ -470,7 +470,7 @@
               <select v-model.number="capCount"><option :value="3">3ヶ月</option><option :value="6">6ヶ月</option><option :value="12">12ヶ月</option></select>
             </label>
             <label>並び替え
-              <select v-model="capSort"><option value="free">空き多い順</option><option value="busy">逼迫順</option><option value="name">名前</option></select>
+              <select v-model="capSort"><option value="name">会社（人数順）</option><option value="free">空き多い順</option><option value="busy">逼迫順</option></select>
             </label>
             <span v-if="editMode" class="cap-edithint">✎ セルをクリックで月次稼働を編集</span>
           </div>
@@ -1421,7 +1421,7 @@
       const openGroups=ref({}), selected=ref(null), selectedHtml=ref(''), peekFull=ref(false);
       const mbtiRotX=ref(-24),mbtiRotY=ref(38);
       const _nowYM={y:new Date().getFullYear(),mo:new Date().getMonth()+1};
-      const capCount=ref(6), capStart=ref(addMonthsYM(_nowYM,-Math.floor((6-1)/2))), capSort=ref('free');
+      const capCount=ref(6), capStart=ref(addMonthsYM(_nowYM,-Math.floor((6-1)/2))), capSort=ref('name');
       const projCount=ref(3), projStart=ref(_nowYM), projOnlyActive=ref(false);
       // 案件マッチング: その場の要件フォーム
       const mStart=ref(ymLabel(_nowYM)), mEnd=ref(ymLabel(addMonthsYM(_nowYM,2)));
@@ -1443,7 +1443,7 @@
       const supName=id=>{ const m=idMap.value[id]; return m?m.name:''; };
       const peekAssignments=computed(()=> (selected.value&&selected.value.assignments)?selected.value.assignments.filter(a=>a.name):[]);
 
-      const companyOptions=computed(()=>uniq(members.value.map(m=>m.company)));
+      const companyOptions=computed(()=>uniq(members.value.map(m=>m.company)).sort(companyCompare));
       const assignmentOptions=computed(()=>uniq(members.value.flatMap(m=>m.assignments.map(a=>a.name).concat(m.assignmentTop))));
       const projectOptions=computed(()=>uniq(members.value.flatMap(m=>m.projects.map(p=>p.name))));
       const certOptions=computed(()=>uniq(members.value.flatMap(m=>(m.certs||[]).map(c=>c.name))));
@@ -1518,8 +1518,8 @@
       }
       const matchResults=computed(()=>{
         const req=matchReq.value; const rows=members.value.map(m=>scoreMember(m,req));
-        if(rows.some(r=>r.active)) rows.sort((a,b)=>(b.score||0)-(a.score||0)||a.member.name.localeCompare(b.member.name,'ja'));
-        else rows.sort((a,b)=>a.member.name.localeCompare(b.member.name,'ja'));
+        if(rows.some(r=>r.active)) rows.sort((a,b)=>(b.score||0)-(a.score||0)||memberOrder(a.member,b.member));
+        else rows.sort((a,b)=>memberOrder(a.member,b.member));
         return rows;
       });
       const matchCount=computed(()=>matchResults.value.filter(r=>r.score>0).length);
@@ -1596,9 +1596,9 @@
           const freeSum=Math.round(cells.reduce((s,c)=>s+Math.max(0,c.avail),0)*100)/100;
           return {member:m,cells,freeSum};
         });
-        if(capSort.value==='free') rows.sort((a,b)=>b.freeSum-a.freeSum||a.member.name.localeCompare(b.member.name,'ja'));
-        else if(capSort.value==='busy') rows.sort((a,b)=>a.freeSum-b.freeSum||a.member.name.localeCompare(b.member.name,'ja'));
-        else rows.sort((a,b)=>a.member.name.localeCompare(b.member.name,'ja'));
+        if(capSort.value==='free') rows.sort((a,b)=>b.freeSum-a.freeSum||memberOrder(a.member,b.member));
+        else if(capSort.value==='busy') rows.sort((a,b)=>a.freeSum-b.freeSum||memberOrder(a.member,b.member));
+        else rows.sort((a,b)=>memberOrder(a.member,b.member));
         return rows;
       });
       // ピークの月次稼働は要員状況ビューと独立（既定で現在月から3ヶ月、展開で12ヶ月）
