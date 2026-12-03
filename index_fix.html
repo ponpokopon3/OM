@@ -132,6 +132,45 @@
   .nv-prop .k{color:var(--nv-text-3);width:88px;flex:none}
   .nv-prop .v{color:var(--nv-text)}
   .nv-sec-label{font-size:12px;color:var(--nv-text-3);margin:20px 0 8px}
+  .nv-rankrow .nv-prop{border-bottom:none}
+  .nv-rankdef{font-size:12px;color:var(--nv-text-2);line-height:1.6;padding:2px 0 7px;border-bottom:1px solid var(--nv-border)}
+  .nv-rankdef-fl{margin-top:6px;padding:6px 8px;background:var(--nv-hover);border:none;border-radius:6px}
+  .nv-skills{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px}
+  .nv-skill{font-size:12px;padding:2px 9px;border-radius:11px;white-space:nowrap}
+  /* 案件マッチング */
+  .nv-match{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+  .nv-match-form{position:sticky;top:0}
+  .nv-mf-title{font-size:14px;font-weight:600;color:var(--nv-text);margin-bottom:12px}
+  .nv-mf-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .nv-mf-row.col{flex-direction:column;align-items:stretch;gap:5px}
+  .nv-mf-row>label{font-size:12px;color:var(--nv-text-2);width:96px;flex:none}
+  .nv-mf-row.col>label{width:auto}
+  .nv-mf-row select,.nv-mf-in{height:32px;border:1px solid var(--nv-border-strong,#d3d2ce);border-radius:6px;padding:0 8px;font-size:13px;background:#fff;color:var(--nv-text);box-sizing:border-box}
+  .nv-mf-row select{flex:1}
+  .nv-mf-period{display:flex;align-items:center;gap:6px;flex:1}
+  .nv-mf-in{width:92px}
+  .nv-mf-in.sm{width:70px}
+  .nv-mf-in.wide{width:100%}
+  .nv-mf-unit{font-size:12px;color:var(--nv-text-3)}
+  .nv-mf-actions{margin-top:4px}
+  .nv-mf-note{margin-top:12px;font-size:11px;line-height:1.6;color:var(--nv-text-3);border-top:1px solid var(--nv-border);padding-top:10px}
+  .nv-match-head{font-size:13px;color:var(--nv-text-2);margin-bottom:10px}
+  .nv-mc{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--nv-border);border-radius:9px;margin-bottom:8px;cursor:pointer;background:#fff;transition:background .12s}
+  .nv-mc:hover{background:var(--nv-hover)}
+  .nv-mc-idx{font-size:13px;color:var(--nv-text-3);width:22px;flex:none;text-align:center;font-variant-numeric:tabular-nums}
+  .nv-mc-main{flex:1;min-width:0}
+  .nv-mc-name{font-size:14px;color:var(--nv-text);font-weight:500}
+  .nv-mc-sub{font-size:12px;color:var(--nv-text-3);font-weight:400;margin-left:8px}
+  .nv-mc-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .nv-badge{font-size:11px;padding:2px 8px;border-radius:10px;white-space:nowrap}
+  .nv-badge.ok{background:#e9f3ec;color:#1f6b46}
+  .nv-badge.ng{background:#fbe4e2;color:#a3312a}
+  .nv-badge.warn{background:#fbf0dd;color:#8a5a1a}
+  .nv-mc-miss{font-size:11px;color:#a3312a;margin-top:5px}
+  .nv-mc-score{width:64px;flex:none;text-align:center}
+  .nv-mc-scorenum{font-size:20px;font-weight:700;color:var(--nv-accent);line-height:1;font-variant-numeric:tabular-nums}
+  .nv-mc-scorebar{height:4px;border-radius:2px;background:var(--nv-border);margin-top:5px;overflow:hidden}
+  .nv-mc-scorebar>div{height:100%;background:var(--nv-accent);border-radius:2px}
   .nv-page{color:var(--nv-text);font-size:15px;line-height:1.7}
   .nv-page h1{font-size:20px;font-weight:600;margin:1.2rem 0 .5rem}
   .nv-page h2{font-size:16px;font-weight:600;margin:1.1rem 0 .4rem}
@@ -216,15 +255,27 @@
   .cap-name-inner{display:flex;align-items:center;gap:8px}
   .cap-caplabel{margin-left:auto;font-size:11px;color:var(--nv-text-3)}
   .cap-cell{padding:6px 8px;vertical-align:top;min-width:120px}
-  .cap-nums{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-  .cap-total{font-weight:600;font-size:14px}
+  .cap-summary{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;margin-top:4px}
+  .cap-total{font-weight:400;font-size:12px}
+  .cap-total.over{color:#a3312a}
   .cap-avail{font-size:11px;color:var(--nv-text-2)}
   .cap-avail.over{color:#a3312a;font-weight:600}
-  .cap-parts{margin-top:4px;display:flex;flex-direction:column;gap:2px}
+  .cap-parts{display:flex;flex-direction:column;gap:2px}
   .cap-part{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--nv-text-2)}
   .cap-part-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cap-part-eff{flex:none;color:var(--nv-text-3)}
   .cap-none{color:var(--nv-text-3)}
+  /* 要員状況: セル直接編集 */
+  .cap-cell.editable{cursor:pointer}
+  .cap-cell.editable:hover{outline:2px solid var(--nv-accent);outline-offset:-2px}
+  .cap-edit{display:flex;flex-direction:column;gap:5px;min-width:168px}
+  .cap-edit-row{display:flex;gap:4px;align-items:center}
+  .cap-edit-row select{flex:1;min-width:0;height:28px;border:1px solid var(--nv-border);border-radius:5px;font-size:12px;font-family:inherit;background:#fff;color:var(--nv-text);outline:none}
+  .cap-edit-row input{width:52px;flex:none;height:28px;border:1px solid var(--nv-border);border-radius:5px;padding:0 6px;font-size:12px;font-family:inherit;outline:none}
+  .cap-edit-row select:focus,.cap-edit-row input:focus{border-color:var(--nv-accent)}
+  .cap-edit .nv-addbtn{align-self:flex-start;padding:2px 8px}
+  .cap-edit-actions{display:flex;justify-content:flex-end;gap:2px;margin-top:2px}
+  .cap-edithint{font-size:12px;color:var(--nv-accent)}
 
   /* MBTI 3D */
   .nv-warn{background:#fdf6e3;border:1px solid #f0e3b8;border-radius:8px;padding:12px 14px;font-size:13px;color:#7a5b12;margin-bottom:14px}
@@ -256,6 +307,20 @@
   .mbti3d-axis-label-x{color:#6d4bd0;border:1px solid #d7ccf6}
   .mbti3d-axis-label-y{color:#0f8a63;border:1px solid #b5e6d3}
   .mbti3d-axis-label-z{color:#c07a10;border:1px solid #f3e0b0}
+
+  /* 改善: ナビ区切り / フィルタ折りたたみ / 絞り込みバナー / フォーム小見出し / 必須未入力 */
+  .nv-navsep{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--nv-text-3);text-transform:uppercase;padding:12px 10px 2px}
+  .nv-fl-toggle{display:flex;align-items:center;gap:6px;width:100%;background:none;border:none;cursor:pointer;color:var(--nv-text-3);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:0}
+  .nv-fl-toggle .chev{font-size:9px;transition:transform .15s}
+  .nv-fl-adv{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+  .nv-fbanner{display:flex;align-items:center;gap:10px;background:var(--nv-sel);border:1px solid #bcd9f5;border-radius:8px;padding:7px 12px;font-size:12px;color:#1a5aa0;margin-bottom:14px}
+  .nv-fbanner button{margin-left:auto;border:none;background:none;color:#1a5aa0;cursor:pointer;font-size:12px;text-decoration:underline;padding:0}
+  .nv-formsec{font-size:12px;font-weight:600;color:var(--nv-text-2);border-top:1px solid var(--nv-border);padding-top:12px;margin:10px 0 10px}
+  .nv-formsec:first-child{border-top:none;padding-top:0;margin-top:0}
+  .nv-efield input.req-empty{border-color:#e6b4b0;background:#fdf8f7}
+  .nv-reqnote{color:#a3312a;background:#fdf7f6;border:1px solid #f0d9d6;border-radius:6px;padding:6px 10px;font-size:12px;margin-bottom:10px}
+  .nv-peek-more{border:none;background:none;color:var(--nv-accent);cursor:pointer;font-size:12px;padding:6px 0}
+  .nv-peek-more:hover{text-decoration:underline}
   </style>
 </head>
 <body>
@@ -267,21 +332,32 @@
       <nav class="nv-nav">
         <button class="nv-navbtn" :class="{active:view==='list'}" @click="view='list'">メンバー一覧</button>
         <button class="nv-navbtn" :class="{active:view==='org'}" @click="view='org'">組織図</button>
-        <button class="nv-navbtn" :class="{active:view==='projects'}" @click="view='projects'">プロジェクト</button>
-        <button class="nv-navbtn" :class="{active:view==='capacity'}" @click="view='capacity'">要員状況</button>
         <button class="nv-navbtn" :class="{active:view==='companies'}" @click="view='companies'">会社</button>
+        <button class="nv-navbtn" :class="{active:view==='projects'}" @click="view='projects'">プロジェクト</button>
+        <div class="nv-navsep">分析</div>
+        <button class="nv-navbtn" :class="{active:view==='capacity'}" @click="view='capacity'">要員状況</button>
+        <button class="nv-navbtn" :class="{active:view==='match'}" @click="view='match'">案件マッチング</button>
+        <div class="nv-navsep">その他</div>
         <button class="nv-navbtn" :class="{active:view==='mbti'}" @click="view='mbti'">MBTIマッピング</button>
       </nav>
-      <div class="nv-filters" v-if="members.length">
+      <div class="nv-filters" v-if="members.length && view!=='match'">
         <div class="nv-fl-title">フィルタ</div>
         <div class="nv-fl"><label>検索</label><input v-model.trim="q" type="search" placeholder="名前・メール・ロール・MBTI"></div>
         <div class="nv-fl"><label>会社</label><multi-filter :options="companyOptions" v-model="fCompany"></multi-filter></div>
         <div class="nv-fl"><label>配属</label><multi-filter :options="assignmentOptions" v-model="fAssignment"></multi-filter></div>
         <div class="nv-fl"><label>プロジェクト</label><multi-filter :options="projectOptions" v-model="fProject"></multi-filter></div>
-        <div class="nv-fl"><label>ランク（一層）</label><select v-model="fRank1"><option value="">すべて</option><option v-for="o in rankTier1" :key="o" :value="o">{{ o }}</option></select></div>
-        <div class="nv-fl"><label>ランク（二層）</label><select v-model="fRank2"><option value="">すべて</option><option v-for="o in rankTier2" :key="o" :value="o">{{ o }}</option></select></div>
-        <div class="nv-fl"><label>グレード</label><select v-model="fGrade"><option value="">すべて</option><option v-for="o in rankGrade" :key="o" :value="o">{{ o }}</option></select></div>
-        <div class="nv-fl" v-if="certOptions.length"><label>資格</label><select v-model="fCert"><option value="">すべて</option><option v-for="n in certOptions" :key="n" :value="n">{{ n }}</option></select></div>
+        <button type="button" class="nv-fl-toggle" @click="advFilterOpen=!advFilterOpen">
+          <span class="chev" :style="{transform: advOpen ? 'rotate(90deg)':'rotate(0)'}">▶</span>詳細フィルタ
+          <span v-if="advCount" style="margin-left:auto;color:var(--nv-accent)">{{ advCount }}</span>
+        </button>
+        <div v-show="advOpen" class="nv-fl-adv">
+          <div class="nv-fl"><label>ランク（一層）</label><select v-model="fRank1"><option value="">すべて</option><option v-for="o in rankTier1" :key="o" :value="o">{{ o }}</option></select></div>
+          <div class="nv-fl"><label>ランク（二層）</label><select v-model="fRank2"><option value="">すべて</option><option v-for="o in rankTier2" :key="o" :value="o">{{ o }}</option></select></div>
+          <div class="nv-fl"><label>グレード</label><select v-model="fGrade"><option value="">すべて</option><option v-for="o in rankGrade" :key="o" :value="o">{{ o }}</option></select>
+            <div v-if="fRank1 && fGrade && rankDefOf(fRank1,fGrade)" class="nv-rankdef nv-rankdef-fl">{{ rankDefOf(fRank1,fGrade) }}</div>
+          </div>
+          <div class="nv-fl" v-if="certOptions.length"><label>資格</label><select v-model="fCert"><option value="">すべて</option><option v-for="n in certOptions" :key="n" :value="n">{{ n }}</option></select></div>
+        </div>
         <div class="nv-fl" v-if="view==='list'"><label>グループ</label><select v-model="groupBy"><option value="">なし</option><option value="company">会社</option><option value="assignment">配属</option></select></div>
         <button class="nv-reset" @click="resetFilters">フィルタ解除</button>
       </div>
@@ -301,17 +377,24 @@
           <div class="nv-sort" v-if="view==='list'">
             <label>並び替え</label>
             <select v-model="sortBy">
+              <option value="company">会社（人数順）</option>
               <option value="name">名前</option>
-              <option value="company">会社</option>
               <option value="tenure">配属歴が長い順</option>
               <option value="mbti">MBTI</option>
             </select>
           </div>
-          <span class="nv-count" v-if="view!=='mbti'">{{ filtered.length }} / {{ members.length }} 名</span>
+          <span class="nv-count" v-if="view==='match'">候補 {{ members.length }} 名</span>
+          <span class="nv-count" v-else-if="view!=='mbti'">{{ filtered.length }} / {{ members.length }} 名</span>
           <span class="nv-count" v-else>入力済み {{ mbti3dPlot.length }} / {{ filtered.length }}</span>
           <button v-if="editMode" class="nv-newbtn" @click="startNew">＋ 新規</button>
           <button class="nv-modepill" :class="{on:editMode}" @click="toggleMode">{{ editMode ? '編集モード' : '閲覧モード' }}</button>
         </div>
+      </div>
+
+      <!-- 絞り込み中バナー（全ビュー共通で裏の絞り込みを可視化） -->
+      <div v-if="members.length && view!=='match' && filterActive" class="nv-fbanner">
+        🔍 絞り込み中 {{ filtered.length }} / {{ members.length }} 名
+        <button @click="resetFilters">すべて解除</button>
       </div>
 
       <!-- メンバー一覧 -->
@@ -389,6 +472,7 @@
             <label>並び替え
               <select v-model="capSort"><option value="free">空き多い順</option><option value="busy">逼迫順</option><option value="name">名前</option></select>
             </label>
+            <span v-if="editMode" class="cap-edithint">✎ セルをクリックで月次稼働を編集</span>
           </div>
         </div>
         <div class="cap-wrap" v-if="capRows.length">
@@ -405,20 +489,79 @@
                     <span class="cap-caplabel">上限 {{ fmt(r.member.capacity) }}</span>
                   </div>
                 </th>
-                <td v-for="(c,ci) in r.cells" :key="ci" class="cap-cell" :style="capCellStyle(c)">
-                  <template v-if="c.total>0.001">
-                    <div class="cap-nums"><span class="cap-total">{{ fmt(c.total) }}</span><span class="cap-avail" :class="{over:c.avail<0}">空 {{ fmt(c.avail) }}</span></div>
-                    <div v-if="c.parts.length" class="cap-parts">
-                      <div v-for="(p,pi) in c.parts" :key="pi" class="cap-part"><span class="cap-part-name">{{ p.project }}</span><span class="cap-part-eff">{{ fmt(p.effort) }}</span></div>
+                <td v-for="(c,ci) in r.cells" :key="ci" class="cap-cell" :class="{editable:editMode && !isCapEditing(r.member.id,c.month)}" :style="capCellStyle(c)"
+                    @click="editMode && !isCapEditing(r.member.id,c.month) ? openCapCell(r.member,c.month,c) : null">
+                  <div v-if="isCapEditing(r.member.id,c.month)" class="cap-edit" @click.stop>
+                    <div v-for="(row,ri) in capEdit.rows" :key="ri" class="cap-edit-row">
+                      <select v-model="row.project">
+                        <option value="">PJ —</option>
+                        <option v-if="row.project && !capEdit.opts.includes(row.project)" :value="row.project">{{ row.project }}</option>
+                        <option v-for="p in capEdit.opts" :key="p" :value="p">{{ p }}</option>
+                      </select>
+                      <input v-model="row.effort" placeholder="工数" inputmode="decimal">
+                      <button class="nv-rmbtn" @click="removeCapRow(ri)" title="削除">✕</button>
                     </div>
+                    <button class="nv-addbtn" @click="addCapRow">＋ 行</button>
+                    <div class="cap-edit-actions">
+                      <button class="nv-textbtn" @click="cancelCapCell">取消</button>
+                      <button class="nv-textbtn primary" :disabled="capSaving" @click="saveCapCell">{{ capSaving ? '保存中…' : '保存' }}</button>
+                    </div>
+                  </div>
+                  <template v-else>
+                    <template v-if="c.total>0.001">
+                      <div v-if="c.parts.length" class="cap-parts">
+                        <div v-for="(p,pi) in c.parts" :key="pi" class="cap-part"><span class="cap-part-name">{{ p.project }}</span><span class="cap-part-eff">{{ fmt(p.effort) }}</span></div>
+                      </div>
+                      <div class="cap-summary"><span class="cap-total" :class="{over:c.avail<0}">{{ fmt(c.total) }}</span></div>
+                    </template>
+                    <span v-else class="cap-none">—</span>
                   </template>
-                  <span v-else class="cap-none">—</span>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
         <div v-else class="nv-empty">条件に一致するメンバーがいません。</div>
+      </div>
+
+      <!-- 案件マッチング: 要件フォーム + 候補者ランキング -->
+      <div v-if="view==='match' && members.length" class="nv-match">
+        <div class="nv-match-form nv-card">
+          <div class="nv-mf-title">案件要件（その場入力・保存なし）</div>
+          <div class="nv-mf-row"><label>期間</label><div class="nv-mf-period"><input class="nv-mf-in" v-model="mStart" placeholder="2026/12"><span>〜</span><input class="nv-mf-in" v-model="mEnd" placeholder="2027/02"></div></div>
+          <div class="nv-mf-row"><label>必要工数/月</label><div class="nv-mf-period"><input class="nv-mf-in sm" v-model="mEffort" placeholder="0.5"><span class="nv-mf-unit">人月</span></div></div>
+          <div class="nv-mf-row"><label>ランク（一層）</label><select v-model="mRank1"><option value="">指定なし</option><option v-for="o in rankTier1" :key="o" :value="o">{{ o }}</option></select></div>
+          <div class="nv-mf-row"><label>ランク（二層）</label><select v-model="mRank2"><option value="">指定なし</option><option v-for="o in rankTier2" :key="o" :value="o">{{ o }}</option></select></div>
+          <div class="nv-mf-row"><label>グレード</label><select v-model="mGrade"><option value="">指定なし</option><option v-for="o in rankGrade" :key="o" :value="o">{{ o }}</option></select></div>
+          <div v-if="mRank1 && mGrade && rankDefOf(mRank1,mGrade)" class="nv-rankdef nv-rankdef-fl">{{ rankDefOf(mRank1,mGrade) }}</div>
+          <div class="nv-mf-row col"><label>必須資格</label><multi-filter :options="certOptions" v-model="mCerts" placeholder="資格を選択"></multi-filter></div>
+          <div class="nv-mf-row col"><label>業種経験</label><multi-filter :options="industryOptions" v-model="mIndustries" placeholder="業種を選択"></multi-filter></div>
+          <div class="nv-mf-row col"><label>必要技術（カンマ区切り）</label><input class="nv-mf-in wide" v-model="mTechRaw" placeholder="Java, AWS, React" list="nv-skilllist"><datalist id="nv-skilllist"><option v-for="s in skillOptions" :key="s" :value="s"></option></datalist></div>
+          <div class="nv-mf-actions"><button class="nv-addbtn" @click="resetMatch">クリア</button></div>
+          <div class="nv-mf-note">指定した軸だけで適合度を算出（重み ランク25 / 資格20 / 技術25 / 業種15 / 空き15）。空きは加点要素。技術は各メンバーの「スキル」タグと照合します。</div>
+        </div>
+        <div class="nv-match-list">
+          <div class="nv-match-head" v-if="matchActive">母集団 {{ members.length }}名 / 条件一致 <b>{{ matchCount }}</b>名 ・ 適合度順</div>
+          <div class="nv-match-head" v-else>左の要件を入力すると、適合度順に候補者が並びます。</div>
+          <div v-for="(r,idx) in matchResults" :key="r.member.id" class="nv-mc" @click="openPeek(r.member)">
+            <div class="nv-mc-idx">{{ idx+1 }}</div>
+            <div class="nv-mc-main">
+              <div class="nv-mc-name">{{ r.member.name }}<span class="nv-mc-sub">{{ r.member.company }}<template v-if="r.member.ranks && r.member.ranks.length"> ・ {{ r.member.ranks.map(x=>[x.tier1,x.grade].filter(Boolean).join('')).join('/') }}</template></span></div>
+              <div class="nv-mc-badges">
+                <span v-if="r.parts.rank" class="nv-badge" :class="r.parts.rank.ok?'ok':'ng'">ランク {{ r.parts.rank.text }}</span>
+                <span v-if="r.parts.cert" class="nv-badge" :class="r.parts.cert.ratio>=1?'ok':'ng'">資格 {{ r.parts.cert.n }}/{{ r.parts.cert.d }}</span>
+                <span v-if="r.parts.tech" class="nv-badge" :class="r.parts.tech.ratio>=1?'ok':'ng'">技術 {{ r.parts.tech.n }}/{{ r.parts.tech.d }}</span>
+                <span v-if="r.parts.industry" class="nv-badge" :class="r.parts.industry.ratio>=1?'ok':'ng'">業種 {{ r.parts.industry.n }}/{{ r.parts.industry.d }}</span>
+                <span v-if="r.parts.avail" class="nv-badge" :class="r.parts.avail.ratio>=1?'ok':'warn'">空き {{ fmt(r.parts.avail.avg) }}/{{ fmt(r.parts.avail.need) }}</span>
+              </div>
+              <div v-if="r.miss.length" class="nv-mc-miss">不足: {{ r.miss.join(' / ') }}</div>
+            </div>
+            <div class="nv-mc-score" v-if="r.score!==null">
+              <div class="nv-mc-scorenum">{{ r.score }}</div>
+              <div class="nv-mc-scorebar"><div :style="{width:r.score+'%'}"></div></div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- 会社: インデントツリー -->
@@ -518,6 +661,25 @@
               <div class="nv-prop" v-if="selected.monthsSince"><span class="k">配属歴</span><span class="v">{{ selected.monthsSince }}</span></div>
               <div class="nv-prop" v-if="selected.capacity!=null"><span class="k">稼働上限</span><span class="v">{{ fmt(selected.capacity) }} 人月/月</span></div>
             </div>
+            <template v-if="selected.ranks && selected.ranks.length">
+              <div class="nv-sec-label">ランク</div>
+              <div v-for="(rk,i) in selected.ranks" :key="'rk'+i" class="nv-rankrow">
+                <div class="nv-prop" :title="rankDefOf(rk.tier1,rk.grade)"><span class="k">{{ rk.tier1 }}</span><span class="v">{{ [rk.tier2,rk.grade].filter(Boolean).join(' ・ ') }}</span></div>
+                <div v-if="rankDefOf(rk.tier1,rk.grade)" class="nv-rankdef">{{ rankDefOf(rk.tier1,rk.grade) }}</div>
+              </div>
+            </template>
+            <template v-if="selected.skills && selected.skills.length">
+              <div class="nv-sec-label">スキル</div>
+              <div class="nv-skills">
+                <span v-for="(sk,i) in selected.skills" :key="'sk'+i" class="nv-skill" :style="tagStyle(sk)">{{ sk }}</span>
+              </div>
+            </template>
+            <template v-if="selected.certs && selected.certs.length">
+              <div class="nv-sec-label">資格</div>
+              <div class="nv-skills">
+                <span v-for="(ct,i) in selected.certs" :key="'ct'+i" class="nv-skill" :style="tagStyle(ct.name)">{{ ct.name }}</span>
+              </div>
+            </template>
             <template v-if="peekAssignments.length">
               <div class="nv-sec-label">配属</div>
               <div v-for="(a,i) in peekAssignments" :key="i" class="nv-prop"><span class="k">{{ a.name }}</span><span class="v">{{ a.role }}<template v-if="supName(a.supervisorId)"> ・上位者 {{ supName(a.supervisorId) }}</template></span></div>
@@ -527,19 +689,12 @@
               <div v-for="pj in selected.projects" :key="pj.name" class="nv-prop"><span class="k">{{ pj.name }}</span><span class="v">{{ pj.role }}<template v-if="pj.effort"> ・工数 {{ pj.effort }}</template></span></div>
             </template>
             <template v-if="peekMonthly.some(x=>x.total||x.parts.length)">
-              <div class="nv-sec-label">月次稼働（{{ visibleMonthKeys[0] }}〜{{ visibleMonthKeys[visibleMonthKeys.length-1] }}）</div>
+              <div class="nv-sec-label">月次稼働（{{ peekMonthKeys[0] }}〜{{ peekMonthKeys[peekMonthKeys.length-1] }}）</div>
               <div v-for="mm in peekMonthly" :key="mm.month" class="nv-prop">
                 <span class="k">{{ mm.month }}</span>
                 <span class="v">{{ fmt(mm.total) }}人月 <span style="color:var(--nv-text-3)">/ 空き {{ fmt(mm.avail) }}</span><template v-if="mm.parts.length"><br><span style="color:var(--nv-text-3)">{{ mm.parts.map(p=>p.project+' '+fmt(p.effort)).join(' ・ ') }}</span></template></span>
               </div>
-            </template>
-            <template v-if="selected.ranks && selected.ranks.length">
-              <div class="nv-sec-label">ランク</div>
-              <div v-for="(rk,i) in selected.ranks" :key="'rk'+i" class="nv-prop"><span class="k">{{ rk.tier1 }}</span><span class="v">{{ [rk.tier2,rk.grade].filter(Boolean).join(' ・ ') }}</span></div>
-            </template>
-            <template v-if="selected.certs && selected.certs.length">
-              <div class="nv-sec-label">資格</div>
-              <div v-for="(ct,i) in selected.certs" :key="'ct'+i" class="nv-prop"><span class="k">{{ ct.name }}</span><span class="v">{{ ct.date }}</span></div>
+              <button class="nv-peek-more" @click="peekMonthsExpanded=!peekMonthsExpanded">{{ peekMonthsExpanded ? '直近3ヶ月だけ表示' : 'さらに表示（12ヶ月）' }}</button>
             </template>
             <template v-if="selected.experience && selected.experience.length">
               <div class="nv-sec-label">過去の案件経験</div>
@@ -567,18 +722,23 @@
 
             <!-- フォーム編集（スカラー項目は FIELDS_SCHEMA から自動生成） -->
             <template v-if="formMode">
-              <div class="nv-fgrid">
-                <div v-for="f in fieldsSchema" :key="f.key" class="nv-efield">
-                  <label>{{ f.label }}<span :class="f.required?'nv-req':'nv-opt'">{{ f.required?'必須':'任意' }}</span></label>
-                  <input v-if="f.type==='text'" v-model="form[f.key]" :placeholder="f.placeholder||''" :list="f.datalist?('dl-'+f.datalist):null">
-                  <select v-else-if="f.type==='mbti'" v-model="form[f.key]"><option value="">—</option>
-                    <option v-if="form[f.key] && !mbtiTypes.includes(form[f.key])" :value="form[f.key]">{{ form[f.key] }}</option>
-                    <option v-for="t in mbtiTypes" :key="t" :value="t">{{ t }}</option></select>
-                  <select v-else-if="f.type==='member'" v-model="form[f.key]"><option value="">—</option>
-                    <option v-for="m in memberOptions" :key="m.id" :value="m.id">{{ m.name }}（{{ m.id }}）</option></select>
+              <div v-if="missingReq.length" class="nv-reqnote">未入力の必須項目: {{ missingReq.join('・') }}</div>
+              <template v-for="grp in fieldGroups" :key="grp.group">
+                <div class="nv-formsec">{{ grp.group }}</div>
+                <div class="nv-fgrid">
+                  <div v-for="f in grp.fields" :key="f.key" class="nv-efield">
+                    <label>{{ f.label }}<span :class="f.required?'nv-req':'nv-opt'">{{ f.required?'必須':'任意' }}</span></label>
+                    <input v-if="f.type==='text'" v-model="form[f.key]" :class="{'req-empty': f.required && !String(form[f.key]||'').trim()}" :placeholder="f.placeholder||''" :list="f.datalist?('dl-'+f.datalist):null">
+                    <select v-else-if="f.type==='mbti'" v-model="form[f.key]"><option value="">—</option>
+                      <option v-if="form[f.key] && !mbtiTypes.includes(form[f.key])" :value="form[f.key]">{{ form[f.key] }}</option>
+                      <option v-for="t in mbtiTypes" :key="t" :value="t">{{ t }}</option></select>
+                    <select v-else-if="f.type==='member'" v-model="form[f.key]"><option value="">—</option>
+                      <option v-for="m in memberOptions" :key="m.id" :value="m.id">{{ m.name }}（{{ m.id }}）</option></select>
+                  </div>
                 </div>
-              </div>
+              </template>
 
+              <div class="nv-formsec">配属・プロジェクト</div>
               <div class="nv-efgroup">
                 <div class="nv-efgroup-head"><span>配属<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addAssignment">＋ 行を追加</button></div>
                 <div v-for="(a,i) in form.assignments" :key="'a'+i" class="nv-erow">
@@ -601,17 +761,23 @@
                 <div v-if="!form.projects.length" class="nv-ehint">（プロジェクトなし）</div>
               </div>
 
+              <div class="nv-formsec">稼働（月次）</div>
               <div class="nv-efgroup">
                 <div class="nv-efgroup-head"><span>月次稼働（人月）<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addMonthly">＋ 行を追加</button></div>
                 <div v-for="(e,i) in form.monthly" :key="'mo'+i" class="nv-erow">
                   <input v-model="e.month" placeholder="年月 2026/01" style="flex:none;width:94px">
-                  <input v-model="e.project" list="dl-projects" placeholder="プロジェクト">
+                  <select v-model="e.project" style="flex:1">
+                    <option value="">プロジェクト —</option>
+                    <option v-if="e.project && !monthlyProjectOptions.includes(e.project)" :value="e.project">{{ e.project }}</option>
+                    <option v-for="p in monthlyProjectOptions" :key="p" :value="p">{{ p }}</option>
+                  </select>
                   <input v-model="e.effort" placeholder="工数" style="flex:none;width:56px">
                   <button class="nv-rmbtn" @click="form.monthly.splice(i,1)" title="削除">✕</button>
                 </div>
-                <div v-if="!form.monthly.length" class="nv-ehint">（月次稼働なし）</div>
+                <div v-if="!form.monthly.length" class="nv-ehint">（月次稼働なし）上の「プロジェクト」で入力した案件が選べます</div>
               </div>
 
+              <div class="nv-formsec">ランク・資格</div>
               <div class="nv-efgroup">
                 <div class="nv-efgroup-head"><span>ランク<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addRank">＋ 行を追加</button></div>
                 <div v-for="(rk,i) in form.ranks" :key="'rk'+i" class="nv-erow">
@@ -626,13 +792,13 @@
               <div class="nv-efgroup">
                 <div class="nv-efgroup-head"><span>資格<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addCert">＋ 行を追加</button></div>
                 <div v-for="(ct,i) in form.certs" :key="'ct'+i" class="nv-erow">
-                  <input v-model="ct.name" placeholder="資格名" style="flex:2">
-                  <input v-model="ct.date" placeholder="取得年月 2019/10" style="flex:1">
+                  <input v-model="ct.name" placeholder="資格名" style="flex:1">
                   <button class="nv-rmbtn" @click="form.certs.splice(i,1)" title="削除">✕</button>
                 </div>
                 <div v-if="!form.certs.length" class="nv-ehint">（資格なし）</div>
               </div>
 
+              <div class="nv-formsec">経歴・自由記述</div>
               <div class="nv-efgroup">
                 <div class="nv-efgroup-head"><span>過去の案件経験<span class="nv-opt">任意</span></span><button class="nv-addbtn" @click="addExperience">＋ 行を追加</button></div>
                 <div v-for="(ex,i) in form.experience" :key="'ex'+i" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--nv-border)">
@@ -730,6 +896,7 @@
     rank:['ランク','ランク (表)','等級'],
     cert:['資格','資格 (表)','保有資格'],
     experience:['過去の案件経験','過去の案件経験 (表)','案件経験'],
+    skills:['スキル','スキルセット','技術スキル','保有スキル','スキルタグ'],
     photo:['写真'],
     mbti:['MBTI','ＭＢＴＩ','MBTIタイプ','MBTI Type','16タイプ','性格タイプ'],
   };
@@ -738,23 +905,57 @@
 
   // スカラー項目のスキーマ（フォーム・parse・serialize・必須判定を駆動）
   //   key=form.<key> / field=読取に使う FIELD 別名キー / section=書込セクション名 / type=widget
+  //   group=フォームの小見出し（表示のみ・parse/serializeには不使用）
   const FIELDS_SCHEMA = [
-    { key:'lastName',           field:'lastName',            section:'名前（姓）',   label:'名前（姓）',     type:'text',   required:true },
-    { key:'firstName',          field:'firstName',           section:'名前（名）',   label:'名前（名）',     type:'text',   required:true },
-    { key:'id',                 field:'publicId',            section:'メールアドレス', label:'メールアドレス', type:'text',   required:true, placeholder:'name@example.com' },
-    { key:'mbti',               field:'mbti',                section:'MBTI',         label:'MBTI',           type:'mbti' },
-    { key:'company',            field:'company',             section:'会社',         label:'会社',           type:'text',   required:true, datalist:'companies' },
-    { key:'companyRole',        field:'companyRole',         section:'会社ロール',   label:'会社ロール',     type:'text' },
-    { key:'companySupervisorId',field:'companySupervisorId', section:'会社上司',     label:'会社上司',       type:'member' },
-    { key:'assignmentDate',     field:'assignmentDate',      section:'配属日',       label:'配属日',         type:'text',   placeholder:'2024/04' },
-    { key:'capacity',           field:'capacity',            section:'稼働上限',     label:'稼働上限(人月/月)', type:'text', placeholder:'1.0' },
+    { key:'lastName',           field:'lastName',            section:'名前（姓）',   label:'名前（姓）',     type:'text',   required:true, group:'基本情報' },
+    { key:'firstName',          field:'firstName',           section:'名前（名）',   label:'名前（名）',     type:'text',   required:true, group:'基本情報' },
+    { key:'id',                 field:'publicId',            section:'メールアドレス', label:'メールアドレス', type:'text',   required:true, placeholder:'name@example.com', group:'基本情報' },
+    { key:'mbti',               field:'mbti',                section:'MBTI',         label:'MBTI',           type:'mbti',   group:'基本情報' },
+    { key:'company',            field:'company',             section:'会社',         label:'会社',           type:'text',   required:true, datalist:'companies', group:'所属' },
+    { key:'companyRole',        field:'companyRole',         section:'会社ロール',   label:'会社ロール',     type:'text',   group:'所属' },
+    { key:'companySupervisorId',field:'companySupervisorId', section:'会社上司',     label:'会社上司',       type:'member', group:'所属' },
+    { key:'assignmentDate',     field:'assignmentDate',      section:'配属日',       label:'配属日',         type:'text',   placeholder:'2024/04', group:'稼働' },
+    { key:'capacity',           field:'capacity',            section:'稼働上限',     label:'稼働上限(人月/月)', type:'text', placeholder:'1.0', group:'稼働' },
+    { key:'skills',             field:'skills',              section:'スキル',       label:'スキル(カンマ区切り)', type:'text', placeholder:'Java, AWS, React', serialize:'@skills', group:'スキル' },
   ];
   // シリアライズ順（正規セクション順・@xxx は特殊ブロック）
-  const SERIALIZE_ORDER = ['@photo','id','lastName','firstName','company','companyRole','companySupervisorId','@assignments','assignmentDate','@projects','@monthly','capacity','@rank','@cert','@experience','mbti','@freeText','@extra'];
+  const SERIALIZE_ORDER = ['@photo','id','lastName','firstName','company','companyRole','companySupervisorId','@assignments','assignmentDate','@projects','@monthly','capacity','@rank','@cert','@experience','@skills','mbti','@freeText','@extra'];
 
   const RANK_TIER1=['PM','リーダ','担当者'];
   const RANK_TIER2=['コンサル','設計','導入・構築','運用'];
   const RANK_GRADE=['A','B','C'];
+  // 会社の表示優先順（設定層・ここ1行で保守）。この会社はこの順で先頭に固定、残りは人数が多い順、未設定/空は末尾。
+  const COMPANY_ORDER=['NTTデータ','NTTデータアイ'];
+  // 実順位は読み込み時に computeCompanyRank で算出（人数はデータ依存のため）。COMPANY_ORDER は不在でも先頭に確保。
+  let COMPANY_RANK={};
+  function computeCompanyRank(list){
+    const cnt={}; for(const m of list){ const c=(m.company||'未設定').trim()||'未設定'; cnt[c]=(cnt[c]||0)+1; }
+    const order=[...COMPANY_ORDER];
+    Object.keys(cnt).filter(n=>n!=='未設定'&&!COMPANY_ORDER.includes(n))
+      .sort((a,b)=>(cnt[b]-cnt[a])||a.localeCompare(b,'ja')).forEach(n=>order.push(n));
+    order.push('未設定');
+    const rank={}; order.forEach((n,i)=>{ if(!(n in rank)) rank[n]=i; }); return rank;
+  }
+  function companyRankOf(name){ const n=String(name||'').trim()||'未設定'; return (n in COMPANY_RANK)?COMPANY_RANK[n]:1e9; }
+  function companyCompare(a,b){ return companyRankOf(a)-companyRankOf(b) || String(a||'').localeCompare(String(b||''),'ja'); }
+  // メンバーの基本並び: 会社優先順 → 名前。組織図・プロジェクトの同階層ソートで共用。
+  function memberOrder(a,b){ return companyCompare(a&&a.company,b&&b.company)||String((a&&a.name)||'').localeCompare(String((b&&b.name)||''),'ja'); }
+  // 一層の表記ゆれ吸収（リーダ／リーダー、末尾長音・空白を無視）→ 突き合わせ用キー
+  function canonTier1(s){ return halfWidth(s).trim().replace(/[ー－‐-]+$/,'').replace(/\s+/g,''); }
+  // rank.md（任意・外部）から読み込む一層×グレードのレベル定義。{ "PM|A": "説明", ... }
+  function parseRankDefs(text){
+    const map={};
+    try{
+      const sec=sectionRaw(parseMarkdown(text).sections,['ランク定義','ランク定義 (表)','ランク','定義','rank']);
+      if(Array.isArray(sec)) sec.forEach(row=>{
+        const t1=String(row['一層']||row['ランク']||row[Object.keys(row)[0]]||'').trim();
+        const g=halfWidth(String(row['グレード']||row['grade']||'')).trim().toUpperCase();
+        const d=String(row['説明']||row['定義']||row['レベル']||'').trim();
+        if(t1&&g&&d) map[canonTier1(t1)+'|'+g]=d;
+      });
+    }catch(e){}
+    return map;
+  }
 
   const TAG_COLORS = [
     {bg:'#e7f0f9',fg:'#20548a'},{bg:'#e3f1e8',fg:'#1f6b46'},{bg:'#f1e8f7',fg:'#5b3184'},{bg:'#fbecdd',fg:'#7a4322'},
@@ -924,6 +1125,18 @@
       return v.map(row=>({name:String(row['資格名']||row['資格']||row[Object.keys(row)[0]]||'').trim(),date:String(row['取得年月']||row['取得日']||row['取得']||'').trim()})).filter(c=>c.name);
     return v.map(it=>({name:plainText(it),date:''})).filter(c=>c.name);
   }
+  // スキルタグ（構造化・任意）: カンマ/読点/中黒/改行区切りの文字列 or 配列 -> タグ配列
+  function buildSkills(v){
+    let parts=[];
+    if(Array.isArray(v)) parts=v.map(it=>plainText(it));
+    else parts=[plainText(v)];
+    const out=[]; const seen=new Set();
+    parts.join('\n').split(/[,、，・／\/\n]+/).map(s=>s.trim()).filter(Boolean).forEach(s=>{
+      const k=s.toLowerCase(); if(!seen.has(k)){ seen.add(k); out.push(s); }
+    });
+    return out;
+  }
+  function normTech(s){ return halfWidth(String(s||'')).trim().toLowerCase().replace(/\s+/g,''); }
   function buildExperience(v){
     if(!Array.isArray(v)) return [];
     if(v.length&&typeof v[0]==='object'&&!Array.isArray(v[0]))
@@ -979,20 +1192,21 @@
     const ranks=buildRank(sectionRaw(s,FIELD.rank));
     const certs=buildCerts(sectionRaw(s,FIELD.cert));
     const experience=buildExperience(sectionRaw(s,FIELD.experience));
+    const skills=buildSkills(sectionRaw(s,FIELD.skills));
     const capacityRaw=t(FIELD.capacity); const _cap=parseEffort(capacityRaw); const capacity=_cap==null?1:_cap;
     const mbti=normMbti(t(FIELD.mbti)); const freeText=t(['自由記述']);
     // 検索用の小文字連結を正規化時に1回だけ前計算（キーストローク毎の再構築を回避）
     const _search=[name,id,company,mbti,companyRole,primary.role,
       ...assignments.flatMap(a=>[a.name,...(a.path||[])]), ...projects.map(p=>p.name),
       ...monthly.map(e=>e.project), ...ranks.flatMap(r=>[r.tier1,r.tier2,r.grade]),
-      ...certs.map(c=>c.name), ...experience.flatMap(e=>[e.name,e.industry,e.tech]),
+      ...certs.map(c=>c.name), ...experience.flatMap(e=>[e.name,e.industry,e.tech]), ...skills,
       freeText].join(' ').toLowerCase();
     return {
       id,file,name,firstName,lastName,avatarText:avatarBase?avatarBase.slice(0,1):'?',
       company, companyRole, companySupervisorId:cleanId(t(FIELD.companySupervisorId)),
       assignments, assignmentNames, assignmentPath:primary.path, assignmentTop:primary.path[0]||'', primaryRole:primary.role, assignmentSupervisorId:primary.supervisorId,
       assignmentDate, monthsSince:ten.label, tenureMonths:ten.n,
-      projects, monthly, ranks, certs, experience, capacity, capacityRaw,
+      projects, monthly, ranks, certs, experience, skills, capacity, capacityRaw,
       mbti, mbtiRaw:t(FIELD.mbti), freeText,
       photo:hasPhoto?`${BASE}photo/${encodeURI(photoFile)}`:'', hasPhoto,
       _search, raw, text:null,
@@ -1038,17 +1252,29 @@
     const sumFor=(m,proj)=>{ let t=0; for(const e of m.monthly){ if(e.project===proj&&(!mset||mset.has(e.month))) t+=e.effort; } return Math.round(t*100)/100; };
     const map={};
     for(const m of list) for(const p of m.projects){ const eff=sumFor(m,p.name); if(onlyActive&&!(eff>0)) continue; (map[p.name]=map[p.name]||[]).push({member:m,line2:p.role,badge:eff?('工数 '+fmtNum(eff)):'',supId:p.supervisorId,effort:eff}); }
+    const sortSibs=ns=>{ ns.sort((x,y)=>memberOrder(x.member,y.member)); ns.forEach(n=>sortSibs(n.children)); return ns; };
     return Object.entries(map).map(([name,items])=>{
       let total=0; for(const it of items) total+=it.effort||0; total=Math.round(total*100)/100;
-      const roots=buildTree(items);
+      const roots=sortSibs(buildTree(items));
       return {name,roots,count:countNodes(roots),totalEffort:total?fmtNum(total):''};
     }).sort((a,b)=>a.name.localeCompare(b.name,'ja'));
   }
   function buildCompanyTrees(list){
     const map={};
     for(const m of list){ const name=(m.company||'未設定').trim()||'未設定'; (map[name]=map[name]||[]).push({member:m,line2:m.companyRole,supId:m.companySupervisorId}); }
-    return Object.entries(map).map(([name,items])=>{ const roots=buildTree(items); return {name,roots,count:countNodes(roots)}; })
-      .sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+    const sortSibs=ns=>{ ns.sort((a,b)=>a.member.name.localeCompare(b.member.name,'ja')); ns.forEach(n=>sortSibs(n.children)); return ns; };
+    return Object.entries(map).map(([name,items])=>{ const roots=sortSibs(buildTree(items)); return {name,roots,count:countNodes(roots)}; })
+      .sort((a,b)=>companyCompare(a.name,b.name));
+  }
+  // 会社内を「会社上司」の親子で深さ優先に並べる。同階層は cmp（並び替え設定）順。上司が同集合に居なければルート。
+  function orderByCompanyHierarchy(list, cmp){
+    const ids=new Set(list.map(m=>m.id)); const childrenOf={}; const roots=[];
+    for(const m of list){ const sup=m.companySupervisorId; if(sup&&sup!==m.id&&ids.has(sup)) (childrenOf[sup]=childrenOf[sup]||[]).push(m); else roots.push(m); }
+    const out=[]; const seen=new Set();
+    const walk=arr=>{ arr.slice().sort(cmp).forEach(m=>{ if(seen.has(m.id)) return; seen.add(m.id); out.push(m); if(childrenOf[m.id]) walk(childrenOf[m.id]); }); };
+    walk(roots);
+    for(const m of list) if(!seen.has(m.id)) out.push(m); // 循環などの取りこぼし防止
+    return out;
   }
 
   function jitter3d(i){
@@ -1075,7 +1301,7 @@
       layout(){
         const W=210,H=54,IND=44,VGAP=12,OFF=26,GGAP=24,XOFF=14; const boxes=[],paths=[]; let row=0,extra=0,prevKey=null;
         const gkey=n=> n._asg || (n.member && n.member.assignmentTop) || '';
-        const sortKids=arr=> arr.slice().sort((a,b)=> gkey(a).localeCompare(gkey(b),'ja'));
+        const sortKids=arr=> arr.slice().sort((a,b)=> gkey(a).localeCompare(gkey(b),'ja') || memberOrder(a.member,b.member));
         const place=(node,depth)=>{ const k=gkey(node);
           if(prevKey!==null && k!==prevKey) extra+=GGAP;
           node._x=depth*(W+IND)+XOFF; node._y=row*(H+VGAP)+OFF+extra; row++; prevKey=k;
@@ -1188,13 +1414,20 @@
     setup(){
       const members=ref([]), lastUpdated=ref('-'), error=ref('');
       const view=ref('list');
-      const q=ref(''),fCompany=ref([]),fAssignment=ref([]),fProject=ref([]),groupBy=ref(''),sortBy=ref('name');
+      const q=ref(''),fCompany=ref([]),fAssignment=ref([]),fProject=ref([]),groupBy=ref(''),sortBy=ref('company');
       const fRank1=ref(''),fRank2=ref(''),fGrade=ref(''),fCert=ref('');
+      const rankDefs=ref({});
+      const rankDefOf=(t1,g)=>rankDefs.value[canonTier1(t1)+'|'+halfWidth(String(g||'')).trim().toUpperCase()]||'';
       const openGroups=ref({}), selected=ref(null), selectedHtml=ref(''), peekFull=ref(false);
       const mbtiRotX=ref(-24),mbtiRotY=ref(38);
       const _nowYM={y:new Date().getFullYear(),mo:new Date().getMonth()+1};
-      const capCount=ref(12), capStart=ref(addMonthsYM(_nowYM,-Math.floor((12-1)/2))), capSort=ref('free');
+      const capCount=ref(6), capStart=ref(addMonthsYM(_nowYM,-Math.floor((6-1)/2))), capSort=ref('free');
       const projCount=ref(3), projStart=ref(_nowYM), projOnlyActive=ref(false);
+      // 案件マッチング: その場の要件フォーム
+      const mStart=ref(ymLabel(_nowYM)), mEnd=ref(ymLabel(addMonthsYM(_nowYM,2)));
+      const mRank1=ref(''),mRank2=ref(''),mGrade=ref('');
+      const mCerts=ref([]),mIndustries=ref([]),mTechRaw=ref(''),mEffort=ref('');
+      const MATCH_W={rank:25,cert:20,tech:25,industry:15,avail:15};
       // 編集機能の状態
       const editMode=ref(false), editPassword=ref(''), pwOpen=ref(false), pwInput=ref(''), pwError=ref('');
       const editing=ref(false), isNew=ref(false), draft=ref(''), draftFile=ref(''), showPreview=ref(false);
@@ -1203,7 +1436,7 @@
       const mbtiTypes=['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP'];
       const form=reactive(Object.assign({photo:'',assignments:[],projects:[],monthly:[],ranks:[],certs:[],experience:[],freeText:'',_extra:[]}, Object.fromEntries(FIELDS_SCHEMA.map(f=>[f.key,'']))));
 
-      const TITLES={list:'メンバー一覧',org:'組織図',projects:'プロジェクト',capacity:'要員状況',companies:'会社',mbti:'MBTIマッピング'};
+      const TITLES={list:'メンバー一覧',org:'組織図',projects:'プロジェクト',capacity:'要員状況',match:'案件マッチング',companies:'会社',mbti:'MBTIマッピング'};
       const viewTitle=computed(()=>TITLES[view.value]||'');
       const uniq=vals=>Array.from(new Set(vals.map(v=>String(v||'').trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'ja'));
       const idMap=computed(()=>{ const m={}; for(const x of members.value) m[x.id]=x; return m; });
@@ -1214,6 +1447,15 @@
       const assignmentOptions=computed(()=>uniq(members.value.flatMap(m=>m.assignments.map(a=>a.name).concat(m.assignmentTop))));
       const projectOptions=computed(()=>uniq(members.value.flatMap(m=>m.projects.map(p=>p.name))));
       const certOptions=computed(()=>uniq(members.value.flatMap(m=>(m.certs||[]).map(c=>c.name))));
+      // 詳細フィルタの折りたたみ・絞り込み可視化
+      const advFilterOpen=ref(false);
+      const advCount=computed(()=>[fRank1.value,fRank2.value,fGrade.value,fCert.value].filter(Boolean).length);
+      const advOpen=computed(()=>advFilterOpen.value||advCount.value>0);
+      const filterActive=computed(()=>!!(q.value||fCompany.value.length||fAssignment.value.length||fProject.value.length||fRank1.value||fRank2.value||fGrade.value||fCert.value));
+      // 編集フォーム: スキーマのグループ分け / 必須未入力 / 月次稼働のプロジェクト候補
+      const fieldGroups=computed(()=>{ const out=[]; let cur=null; FIELDS_SCHEMA.forEach(f=>{ const g=f.group||'その他'; if(!cur||cur.group!==g){ cur={group:g,fields:[]}; out.push(cur); } cur.fields.push(f); }); return out; });
+      const missingReq=computed(()=>FIELDS_SCHEMA.filter(f=>f.required).filter(f=>!String(form[f.key]||'').trim()).map(f=>f.label));
+      const monthlyProjectOptions=computed(()=>uniq([...((form.projects||[]).map(p=>p.name)), ...projectOptions.value]));
       const visibleMonths=computed(()=>Array.from({length:Math.max(1,capCount.value)},(_,i)=>addMonthsYM(capStart.value,i)));
       const visibleMonthKeys=computed(()=>visibleMonths.value.map(ymLabel));
       const shiftCap=d=>{ capStart.value=addMonthsYM(capStart.value,d); };
@@ -1223,6 +1465,65 @@
       const projVisibleKeys=computed(()=>projVisibleMonths.value.map(ymLabel));
       const shiftProj=d=>{ projStart.value=addMonthsYM(projStart.value,d); };
       const projToNow=()=>{ projStart.value={y:new Date().getFullYear(),mo:new Date().getMonth()+1}; };
+      // --- 案件マッチング: 導出・スコアリング ---
+      const industryOptions=computed(()=>uniq(members.value.flatMap(m=>(m.experience||[]).map(e=>e.industry))));
+      const skillOptions=computed(()=>uniq(members.value.flatMap(m=>m.skills||[])));
+      const mTechTags=computed(()=>buildSkills(mTechRaw.value));
+      const mPeriodKeys=computed(()=>{
+        const a=parseDate(mStart.value),b=parseDate(mEnd.value); if(!a||!b) return [];
+        let s=a.y*12+(a.mo-1), e=b.y*12+(b.mo-1); if(e<s)[s,e]=[e,s];
+        const keys=[]; for(let i=s;i<=e && keys.length<60;i++) keys.push(ymLabel({y:Math.floor(i/12),mo:(i%12)+1}));
+        return keys;
+      });
+      const freeInPeriod=(m,keys)=>{
+        if(!keys.length) return {avg:m.capacity,min:m.capacity};
+        let sum=0,min=Infinity;
+        keys.forEach(k=>{ const used=(m.monthly||[]).filter(x=>x.month===k).reduce((a,x)=>a+(x.effort||0),0); const free=m.capacity-used; sum+=free; if(free<min)min=free; });
+        return {avg:sum/keys.length,min};
+      };
+      const matchReq=computed(()=>({
+        rank:{tier1:mRank1.value,tier2:mRank2.value,grade:mGrade.value},
+        rankActive:!!(mRank1.value||mRank2.value||mGrade.value),
+        certs:mCerts.value, techs:mTechTags.value, industries:mIndustries.value,
+        effort:parseEffort(mEffort.value)||0, keys:mPeriodKeys.value
+      }));
+      const matchActive=computed(()=>{ const r=matchReq.value; return !!(r.rankActive||r.certs.length||r.techs.length||r.industries.length||r.effort>0); });
+      function scoreMember(m,req){
+        const parts={}; const miss=[]; let wsum=0,acc=0;
+        if(req.rankActive){
+          const ok=(m.ranks||[]).some(r=>(!req.rank.tier1||canonTier1(r.tier1)===canonTier1(req.rank.tier1))&&(!req.rank.tier2||r.tier2===req.rank.tier2)&&(!req.rank.grade||halfWidth(String(r.grade)).toUpperCase()===req.rank.grade.toUpperCase()));
+          parts.rank={ok,text:ok?'○':'×'}; wsum+=MATCH_W.rank; acc+=MATCH_W.rank*(ok?1:0); if(!ok) miss.push('ランク');
+        }
+        if(req.certs.length){
+          const held=req.certs.filter(c=>(m.certs||[]).some(mc=>mc.name===c));
+          const ratio=held.length/req.certs.length; const missing=req.certs.filter(c=>!held.includes(c));
+          parts.cert={n:held.length,d:req.certs.length,ratio}; wsum+=MATCH_W.cert; acc+=MATCH_W.cert*ratio; if(ratio<1) miss.push('資格('+missing.join('・')+')');
+        }
+        if(req.techs.length){
+          const skillsN=(m.skills||[]).map(normTech);
+          const hit=req.techs.filter(t=>{ const tn=normTech(t); return tn&&skillsN.some(s=>s===tn||s.includes(tn)||tn.includes(s)); });
+          const ratio=hit.length/req.techs.length; const missing=req.techs.filter(t=>!hit.includes(t));
+          parts.tech={n:hit.length,d:req.techs.length,ratio}; wsum+=MATCH_W.tech; acc+=MATCH_W.tech*ratio; if(ratio<1) miss.push('技術('+missing.join('・')+')');
+        }
+        if(req.industries.length){
+          const exInd=new Set((m.experience||[]).map(e=>e.industry).filter(Boolean));
+          const hit=req.industries.filter(i=>exInd.has(i)); const ratio=hit.length/req.industries.length;
+          parts.industry={n:hit.length,d:req.industries.length,ratio}; wsum+=MATCH_W.industry; acc+=MATCH_W.industry*ratio; if(ratio<1) miss.push('業種');
+        }
+        if(req.effort>0){
+          const f=freeInPeriod(m,req.keys); const ratio=Math.max(0,Math.min(1,f.avg/req.effort));
+          parts.avail={avg:f.avg,need:req.effort,ratio}; wsum+=MATCH_W.avail; acc+=MATCH_W.avail*ratio; if(f.avg+1e-9<req.effort) miss.push('空き');
+        }
+        return {member:m, score: wsum>0?Math.round(acc/wsum*100):null, parts, miss, active:wsum>0};
+      }
+      const matchResults=computed(()=>{
+        const req=matchReq.value; const rows=members.value.map(m=>scoreMember(m,req));
+        if(rows.some(r=>r.active)) rows.sort((a,b)=>(b.score||0)-(a.score||0)||a.member.name.localeCompare(b.member.name,'ja'));
+        else rows.sort((a,b)=>a.member.name.localeCompare(b.member.name,'ja'));
+        return rows;
+      });
+      const matchCount=computed(()=>matchResults.value.filter(r=>r.score>0).length);
+      const resetMatch=()=>{ mRank1.value='';mRank2.value='';mGrade.value='';mCerts.value=[];mIndustries.value=[];mTechRaw.value='';mEffort.value='';mStart.value=ymLabel(_nowYM);mEnd.value=ymLabel(addMonthsYM(_nowYM,2)); };
       const filtered=computed(()=>{
         const query=q.value.toLowerCase();
         return members.value.filter(m=>{
@@ -1236,17 +1537,24 @@
         });
       });
 
-      const sortMembers=list=>{
-        const arr=list.slice();
-        if(sortBy.value==='company') arr.sort((a,b)=>(a.company||'').localeCompare(b.company||'','ja')||a.name.localeCompare(b.name,'ja'));
-        else if(sortBy.value==='tenure') arr.sort((a,b)=>b.tenureMonths-a.tenureMonths||a.name.localeCompare(b.name,'ja'));
-        else if(sortBy.value==='mbti') arr.sort((a,b)=>(a.mbti||'zzz').localeCompare(b.mbti||'zzz')||a.name.localeCompare(b.name,'ja'));
-        else arr.sort((a,b)=>a.name.localeCompare(b.name,'ja'));
-        return arr;
+      const memberCmp=(a,b)=>{
+        if(sortBy.value==='company') return (a.company||'').localeCompare(b.company||'','ja')||a.name.localeCompare(b.name,'ja');
+        if(sortBy.value==='tenure') return b.tenureMonths-a.tenureMonths||a.name.localeCompare(b.name,'ja');
+        if(sortBy.value==='mbti') return (a.mbti||'zzz').localeCompare(b.mbti||'zzz')||a.name.localeCompare(b.name,'ja');
+        return a.name.localeCompare(b.name,'ja');
       };
+      const sortMembers=list=>list.slice().sort(memberCmp);
       const listGroups=computed(()=>{
+        // 羅列（グループ見出しなし）。既定(sortBy=company)は会社優先→会社内は会社上司の階層→名前。
+        if(!groupBy.value){
+          let flat;
+          if(sortBy.value==='company'){
+            const byCo={}; for(const m of filtered.value){ const c=(m.company||'未設定').trim()||'未設定'; (byCo[c]=byCo[c]||[]).push(m); }
+            flat=Object.keys(byCo).sort(companyCompare).flatMap(c=>orderByCompanyHierarchy(byCo[c],memberCmp));
+          } else flat=sortMembers(filtered.value);
+          return [{key:'_all',name:null,members:flat}];
+        }
         const list=sortMembers(filtered.value);
-        if(!groupBy.value) return [{key:'_all',name:null,members:list}];
         const map={};
         for(const m of list){
           let keys;
@@ -1256,8 +1564,11 @@
             keys=names.length?names:['未設定']; }
           for(const k of keys){ (map[k]=map[k]||[]).push(m); }
         }
-        return Object.entries(map).map(([name,ms])=>({key:name,name,members:ms}))
-          .sort((a,b)=>a.name==='未設定'?1:b.name==='未設定'?-1:a.name.localeCompare(b.name,'ja'));
+        return Object.entries(map)
+          .map(([name,ms])=>({key:name,name,members: groupBy.value==='company'?orderByCompanyHierarchy(ms,memberCmp):ms}))
+          .sort((a,b)=> groupBy.value==='company'
+            ? companyCompare(a.name,b.name)
+            : (a.name==='未設定'?1:b.name==='未設定'?-1:a.name.localeCompare(b.name,'ja')));
       });
 
       const orgRoots=computed(()=>buildOrgRoots(filtered.value));
@@ -1290,9 +1601,12 @@
         else rows.sort((a,b)=>a.member.name.localeCompare(b.member.name,'ja'));
         return rows;
       });
+      // ピークの月次稼働は要員状況ビューと独立（既定で現在月から3ヶ月、展開で12ヶ月）
+      const peekMonthsExpanded=ref(false);
+      const peekMonthKeys=computed(()=>{ const n=peekMonthsExpanded.value?12:3; return Array.from({length:n},(_,i)=>ymLabel(addMonthsYM(_nowYM,i))); });
       const peekMonthly=computed(()=>{
         const m=selected.value; if(!m||!m.monthly) return [];
-        return visibleMonthKeys.value.map(mk=>{
+        return peekMonthKeys.value.map(mk=>{
           let total=0; const parts=[];
           for(const e of m.monthly){ if(e.month===mk){ total+=e.effort; parts.push({project:e.project||'(無題)',effort:e.effort}); } }
           total=Math.round(total*100)/100; const avail=Math.round(((m.capacity||0)-total)*100)/100;
@@ -1300,12 +1614,54 @@
         });
       });
 
+      // ---- 要員状況: セル直接編集（月次稼働を書き戻し） ----
+      const capEdit=ref(null), capSaving=ref(false);
+      const isCapEditing=(mid,month)=> !!(capEdit.value && capEdit.value.mid===mid && capEdit.value.month===month);
+      const openCapCell=(member,month,cell)=>{
+        if(!editMode.value) return;
+        const opts=uniq([...((member.projects||[]).map(p=>p.name)), ...projectOptions.value]);
+        const rows=((cell&&cell.parts)||[]).map(p=>({project:p.project==='(無題)'?'':p.project,effort:String(p.effort)}));
+        if(!rows.length) rows.push({project:'',effort:''});
+        capEdit.value={mid:member.id,month,rows,opts};
+      };
+      const addCapRow=()=>{ if(capEdit.value) capEdit.value.rows.push({project:'',effort:''}); };
+      const removeCapRow=i=>{ if(capEdit.value) capEdit.value.rows.splice(i,1); };
+      const cancelCapCell=()=>{ capEdit.value=null; };
+      // 月次稼働セクションの実際の見出し名（別名吸収）。無ければ既定名。
+      const findSectionName=(md,aliases)=>{
+        const set=new Set(aliases.map(normKey));
+        for(const ln of (md||'').split(/\r?\n/)){ const h=ln.match(/^##\s+(.*)$/); if(h&&set.has(normKey(h[1].trim()))) return h[1].trim(); }
+        return null;
+      };
+      const saveCapCell=async()=>{
+        const ce=capEdit.value; if(!ce) return;
+        const m=idMap.value[ce.mid]; if(!m||m.text==null){ capEdit.value=null; return; }
+        const newRows=ce.rows.map(r=>({month:ce.month,project:esc(r.project),effort:esc(r.effort)})).filter(r=>r.project||r.effort);
+        const keep=(m.monthly||[]).filter(e=>(e.month||e.monthRaw)!==ce.month)
+          .map(e=>({month:e.month||e.monthRaw,project:e.project,effort:(e.effortRaw!=null&&e.effortRaw!=='')?e.effortRaw:(e.effort?String(e.effort):'')}));
+        const all=keep.concat(newRows).filter(r=>esc(r.month));
+        all.sort((a,b)=>String(a.month).localeCompare(String(b.month))||String(a.project).localeCompare(String(b.project),'ja'));
+        const table=['|年月|プロジェクト|工数(人月)|','|---|---|---|'].concat(all.map(r=>`|${esc(r.month)}|${esc(r.project)}|${esc(r.effort)}|`)).join('\n');
+        const name=findSectionName(m.text,FIELD.monthly)||'月次稼働';
+        const newText=setSection(m.text,name,table);
+        try{
+          capSaving.value=true;
+          const res=await fetch('/api/members/'+encodeURIComponent(m.file),{method:'PUT',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({content:newText})});
+          capSaving.value=false;
+          if(res.status===200){ await load(); capEdit.value=null; toast('月次稼働を保存しました'); }
+          else if(res.status===401){ toast('パスワードが違います','error'); editMode.value=false; capEdit.value=null; }
+          else if(res.status===404) toast('ファイルが見つかりません','error');
+          else toast('保存に失敗しました（'+res.status+'）','error');
+        }catch(e){ capSaving.value=false; toast('サーバに接続できません','error'); }
+      };
+      watch(view,()=>{ capEdit.value=null; });
+
       const toggleGroup=k=>{ openGroups.value[k]=openGroups.value[k]===false?true:false; };
       const resetFilters=()=>{ q.value='';fCompany.value=[];fAssignment.value=[];fProject.value=[];fRank1.value='';fRank2.value='';fGrade.value='';fCert.value=''; };
       const onImgErr=(e,m)=>{ m.hasPhoto=false; e.target.style.display='none'; };
 
       const openPeek=m=>{
-        selected.value=m; peekFull.value=false; editing.value=false; isNew.value=false; editError.value='';
+        selected.value=m; peekFull.value=false; editing.value=false; isNew.value=false; editError.value=''; peekMonthsExpanded.value=false;
         const html=renderMd(freeTextMarkdown(m.text||''));
         selectedHtml.value=(html&&html.trim())?html:'';
       };
@@ -1320,7 +1676,7 @@
         '## 月次稼働','|年月|プロジェクト|工数(人月)|','|---|---|---|','',
         '## 稼働上限','1.0','',
         '## ランク','|一層|二層|グレード|','|---|---|---|','',
-        '## 資格','|資格名|取得年月|','|---|---|','',
+        '## 資格','|資格名|','|---|','',
         '## 過去の案件経験','|案件名|期間|役割|業種|使用技術|','|---|---|---|---|---|','',
         '## MBTI','',''
       ].join('\n');
@@ -1358,7 +1714,7 @@
         form.projects=buildProjects(sectionRaw(s,FIELD.project)).map(p=>({name:p.name,role:p.role,supervisorId:p.supervisorId,effort:p.effort}));
         form.monthly=buildMonthly(sectionRaw(s,FIELD.monthly)).map(e=>({month:e.monthRaw||e.month,project:e.project,effort:e.effortRaw}));
         form.ranks=buildRank(sectionRaw(s,FIELD.rank)).map(r=>({tier1:r.tier1,tier2:r.tier2,grade:r.grade}));
-        form.certs=buildCerts(sectionRaw(s,FIELD.cert)).map(c=>({name:c.name,date:c.date}));
+        form.certs=buildCerts(sectionRaw(s,FIELD.cert)).map(c=>({name:c.name}));
         form.experience=buildExperience(sectionRaw(s,FIELD.experience)).map(e=>({name:e.name,period:e.period,role:e.role,industry:e.industry,tech:e.tech}));
         form.freeText=rawSectionBody(draft.value,'自由記述');
         const known=new Set([].concat.apply([],Object.values(FIELD)).map(normKey)); known.add(normKey('自由記述'));
@@ -1376,8 +1732,8 @@
           return ['|年月|プロジェクト|工数(人月)|','|---|---|---|'].concat(rs.map(e=>`|${esc(e.month)}|${esc(e.project)}|${esc(e.effort)}|`)).join('\n'); };
         const rankTable=()=>{ const rs=form.ranks.filter(r=>esc(r.tier1)||esc(r.tier2)||esc(r.grade));
           return ['|一層|二層|グレード|','|---|---|---|'].concat(rs.map(r=>`|${esc(r.tier1)}|${esc(r.tier2)}|${esc(r.grade)}|`)).join('\n'); };
-        const certTable=()=>{ const rs=form.certs.filter(c=>esc(c.name)||esc(c.date));
-          return ['|資格名|取得年月|','|---|---|'].concat(rs.map(c=>`|${esc(c.name)}|${esc(c.date)}|`)).join('\n'); };
+        const certTable=()=>{ const rs=form.certs.filter(c=>esc(c.name));
+          return ['|資格名|','|---|'].concat(rs.map(c=>`|${esc(c.name)}|`)).join('\n'); };
         const expTable=()=>{ const rs=form.experience.filter(e=>esc(e.name)||esc(e.period)||esc(e.role)||esc(e.industry)||esc(e.tech));
           return ['|案件名|期間|役割|業種|使用技術|','|---|---|---|---|---|'].concat(rs.map(e=>`|${esc(e.name)}|${esc(e.period)}|${esc(e.role)}|${esc(e.industry)}|${esc(e.tech)}|`)).join('\n'); };
         SERIALIZE_ORDER.forEach(k=>{
@@ -1387,8 +1743,9 @@
           if(k==='@monthly'){ if(form.monthly.some(e=>esc(e.month)||esc(e.project)||esc(e.effort))) sec('月次稼働', monthlyTable()); return; }
           if(k==='capacity'){ if(esc(form.capacity)) sec('稼働上限', esc(form.capacity)); return; }
           if(k==='@rank'){ if(form.ranks.some(r=>esc(r.tier1)||esc(r.tier2)||esc(r.grade))) sec('ランク', rankTable()); return; }
-          if(k==='@cert'){ if(form.certs.some(c=>esc(c.name)||esc(c.date))) sec('資格', certTable()); return; }
+          if(k==='@cert'){ if(form.certs.some(c=>esc(c.name))) sec('資格', certTable()); return; }
           if(k==='@experience'){ if(form.experience.some(e=>esc(e.name)||esc(e.period)||esc(e.role)||esc(e.industry)||esc(e.tech))) sec('過去の案件経験', expTable()); return; }
+          if(k==='@skills'){ if(esc(form.skills)) sec('スキル', esc(form.skills)); return; }
           if(k==='@freeText'){ if(esc(form.freeText)) sec('自由記述', String(form.freeText).replace(/\s+$/,'')); return; }
           if(k==='@extra'){ (form._extra||[]).forEach(x=>{ if(esc(x.body)) sec(x.name, String(x.body).replace(/\s+$/,'')); }); return; }
           const f=byKey[k]; if(f) sec(f.section, esc(form[f.key]));
@@ -1404,7 +1761,7 @@
       const addProject=()=>{ form.projects.push({name:'',role:'',supervisorId:'',effort:''}); };
       const addMonthly=()=>{ form.monthly.push({month:'',project:'',effort:''}); };
       const addRank=()=>{ form.ranks.push({tier1:'',tier2:'',grade:''}); };
-      const addCert=()=>{ form.certs.push({name:'',date:''}); };
+      const addCert=()=>{ form.certs.push({name:''}); };
       const addExperience=()=>{ form.experience.push({name:'',period:'',role:'',industry:'',tech:''}); };
       watch(defaultFileName,(v)=>{ if(isNew.value&&!fileNameTouched.value) draftFile.value=v; });
       const toast=(msg,type)=>{ toastMsg.value=msg; toastType.value=type||'ok'; setTimeout(()=>{ if(toastMsg.value===msg) toastMsg.value=''; },2600); };
@@ -1418,7 +1775,7 @@
       const startEdit=()=>{ editing.value=true; isNew.value=false; draft.value=selected.value.text||''; draftFile.value=selected.value.file; showPreview.value=false; editError.value=''; peekFull.value=false; formMode.value=true; fileNameTouched.value=true; parseFormFromDraft(); };
       const startNew=()=>{ selected.value={__new:true,name:'新規メンバー'}; editing.value=true; isNew.value=true; draft.value=NEW_TEMPLATE; draftFile.value=''; showPreview.value=false; editError.value=''; formMode.value=true; fileNameTouched.value=false; parseFormFromDraft(); };
       const cancelEdit=()=>{ editing.value=false; if(isNew.value) selected.value=null; isNew.value=false; editError.value=''; };
-      const toggleMode=()=>{ if(editMode.value){ editMode.value=false; if(editing.value) cancelEdit(); } else { pwInput.value=''; pwError.value=''; pwOpen.value=true; } };
+      const toggleMode=()=>{ if(editMode.value){ editMode.value=false; capEdit.value=null; if(editing.value) cancelEdit(); } else { pwInput.value=''; pwError.value=''; pwOpen.value=true; } };
       const submitPassword=async()=>{
         pwError.value=''; const pw=pwInput.value;
         if(!pw){ pwError.value='パスワードを入力してください'; return; }
@@ -1519,6 +1876,22 @@
         A('資格解釈', nmB.certs.length===1 && nmB.certs[0].name==='基本情報' && nmB.certs[0].date==='2019/10');
         A('案件経験解釈', nmB.experience.length===1 && nmB.experience[0].tech==='Java');
         A('稼働上限 未設定で既定1', normalizeMember(parseMarkdown('## 名前（姓）\nC'),'c.md').capacity===1);
+        const rd=parseRankDefs('## ランク定義\n|一層|グレード|説明|\n|---|---|---|\n|PM|A|最上位|\n|リーダー|B|中位|');
+        A('rank.md 定義パース', rd['PM|A']==='最上位');
+        A('rank.md 表記ゆれ吸収(リーダ=リーダー)', rd['リーダ|B']==='中位' && canonTier1('リーダー')===canonTier1('リーダ'));
+        const skm=normalizeMember(parseMarkdown('## 名前（姓）\nS\n## スキル\nJava, AWS、React, java'),'s.md');
+        A('スキル: パース&重複除去', skm.skills.length===3 && skm.skills[0]==='Java');
+        A('旧ファイル: スキル無しでも読める', normalizeMember(parseMarkdown(syn),'x.md').skills.length===0);
+        const fakeMem={skills:['Java','AWS'],certs:[],ranks:[],experience:[],monthly:[],capacity:1};
+        const reqT={rank:{tier1:'',tier2:'',grade:''},rankActive:false,certs:[],techs:['Java','AWS'],industries:[],effort:0,keys:[]};
+        A('マッチ: 技術全一致で100', scoreMember(fakeMem,reqT).score===100);
+        A('マッチ: 技術半分で50', scoreMember(fakeMem,Object.assign({},reqT,{techs:['Java','Go']})).score===50);
+        A('マッチ: 指定なしはnull', scoreMember(fakeMem,{rank:{},rankActive:false,certs:[],techs:[],industries:[],effort:0,keys:[]}).score===null);
+        A('会社順: NTTデータ先頭→アイ→その他', companyCompare('NTTデータ','富士通')<0 && companyCompare('NTTデータ','NTTデータアイ')<0 && companyCompare('NTTデータアイ','富士通')<0);
+        A('会社順: 未設定は末尾', companyCompare('富士通','未設定')<0 && companyCompare('NTTデータ','未設定')<0);
+        A('会社順: その他は人数の多い順', (()=>{ const L=[{company:'甲'},{company:'甲'},{company:'甲'},{company:'乙'},{company:'乙'},{company:'NTTデータ'}]; const rk=computeCompanyRank(L); return rk['NTTデータ']<rk['甲'] && rk['甲']<rk['乙'] && rk['乙']<rk['未設定']; })());
+        A('会社内階層: 上司→部下の深さ優先', (()=>{ const X={id:'a',name:'A',companySupervisorId:''},Y={id:'b',name:'B',companySupervisorId:'a'},Z={id:'c',name:'C',companySupervisorId:''}; return orderByCompanyHierarchy([Y,Z,X],(p,q)=>p.name.localeCompare(q.name)).map(m=>m.id).join('')==='abc'; })());
+        A('会社内階層: 上司不在はルート扱い', (()=>{ const X={id:'a',name:'A',companySupervisorId:'zzz'}; return orderByCompanyHierarchy([X],(p,q)=>0)[0].id==='a'; })());
         const passed=R.filter(r=>r.pass).length;
         console.log(`[selftest] ${passed}/${R.length} passed`, R.filter(r=>!r.pass).map(r=>r.n));
         window.__selftest={passed,total:R.length,failed:R.filter(r=>!r.pass).map(r=>r.n)};
@@ -1534,21 +1907,29 @@
           const text=await fetchText(url);
           const m=normalizeMember(parseMarkdown(text),f); m.text=text; return m;
         });
-        members.value=loaded.filter(Boolean); lastUpdated.value=new Date().toLocaleTimeString('ja-JP');
+        members.value=loaded.filter(Boolean); COMPANY_RANK=computeCompanyRank(members.value); lastUpdated.value=new Date().toLocaleTimeString('ja-JP');
         if(new URLSearchParams(location.search).has('selftest')) runSelfTests();
       }
-      load();
+      async function loadRankDefs(){
+        try{ rankDefs.value=parseRankDefs(await fetchText('./rank.md')); }catch(e){ rankDefs.value={}; }
+      }
+      load(); loadRankDefs();
 
       return { members,lastUpdated,error,view,viewTitle,q,fCompany,fAssignment,fProject,fRank1,fRank2,fGrade,fCert,groupBy,sortBy,openGroups,
         selected,selectedHtml,peekFull,mbtiRotX,mbtiRotY,
         companyOptions,assignmentOptions,projectOptions,certOptions,filtered,listGroups,orgRoots,projectTrees,companyTrees,mbti3dPlot,mbtiUnmapped,
+        advFilterOpen,advOpen,advCount,filterActive,fieldGroups,missingReq,monthlyProjectOptions,peekMonthKeys,peekMonthsExpanded,
         supName,peekAssignments,tagStyle,toggleGroup,resetFilters,onImgErr,openPeek,closePeek,setMbti,rotateMbti,resetMbti,
         editMode,pwOpen,pwInput,pwError,editing,isNew,draft,draftFile,showPreview,editError,saving,toastMsg,toastType,
         draftPreviewHtml,draftAvatar,toggleMode,submitPassword,startEdit,startNew,cancelEdit,saveEdit,deleteMember,onPhotoPick,
         formMode,fileNameTouched,mbtiTypes,form,memberOptions,defaultFileName,setFormMode,addAssignment,addProject,
         capStart,capCount,capSort,visibleMonths,visibleMonthKeys,shiftCap,capToNow,capRows,peekMonthly,fmt,capCellStyle,
+        capEdit,capSaving,isCapEditing,openCapCell,addCapRow,removeCapRow,cancelCapCell,saveCapCell,
         projCount,projStart,projVisibleKeys,shiftProj,projToNow,projOnlyActive,
         addMonthly,addRank,addCert,addExperience,rankTier1:RANK_TIER1,rankTier2:RANK_TIER2,rankGrade:RANK_GRADE,
+        rankDefs,rankDefOf,
+        mStart,mEnd,mRank1,mRank2,mGrade,mCerts,mIndustries,mTechRaw,mEffort,
+        industryOptions,skillOptions,matchResults,matchActive,matchCount,resetMatch,
         fieldsSchema:FIELDS_SCHEMA };
     }
   });
