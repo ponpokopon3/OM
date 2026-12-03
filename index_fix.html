@@ -31,6 +31,10 @@
     padding:18px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
   .nv-brand{font-size:18px;font-weight:600;padding:0 6px}
   .nv-brand .s{display:block;font-size:11px;color:var(--nv-text-3);font-weight:400;margin-top:2px}
+  .nv-refresh{margin-left:6px;border:none;background:transparent;color:var(--nv-text-3);cursor:pointer;font-size:12px;line-height:1;padding:1px 3px;border-radius:4px;vertical-align:middle}
+  .nv-refresh:hover{background:var(--nv-hover);color:var(--nv-text-1)}
+  .nv-refresh.spin{animation:nv-spin .8s linear infinite;color:var(--nv-text-1)}
+  @keyframes nv-spin{to{transform:rotate(360deg)}}
   .nv-nav{display:flex;flex-direction:column;gap:2px}
   .nv-navbtn{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;border:none;background:none;
     cursor:pointer;font-size:14px;color:var(--nv-text-2);text-align:left}
@@ -328,7 +332,7 @@
   <div class="nv-app" v-cloak>
     <!-- サイドバー -->
     <aside class="nv-sidebar">
-      <div class="nv-brand">Profile Viewer<span class="s">最終更新 {{ lastUpdated }}</span></div>
+      <div class="nv-brand">Profile Viewer<span class="s">最終更新 {{ lastUpdated }}<button class="nv-refresh" :class="{spin:syncing}" @click="refresh" title="最新の内容に更新">⟳</button></span></div>
       <nav class="nv-nav">
         <button class="nv-navbtn" :class="{active:view==='list'}" @click="view='list'">メンバー一覧</button>
         <button class="nv-navbtn" :class="{active:view==='org'}" @click="view='org'">組織図</button>
@@ -976,6 +980,17 @@
      ========================================================= */
   // cache:'no-cache' で条件付きGET（If-Modified-Since→304）を有効化。編集後の鮮度は Last-Modified で担保。
   async function fetchText(url){ const r=await fetch(url,{cache:'no-cache'}); if(!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.text(); }
+  // 本文＋リビジョン(X-Rev)を取得（キャッシュを使わず常にサーバの最新を得る）
+  async function fetchTextRev(url){ const r=await fetch(url,{cache:'no-store'}); if(!r.ok){ const e=new Error(`${r.status} ${r.statusText}`); e.status=r.status; throw e; } return { text:await r.text(), rev:r.headers.get('X-Rev') }; }
+  // ファイル一覧＋各rev を1リクエストで取得。/api/index が無ければ従来の index.json／ディレクトリ列挙にフォールバック（rev=null）
+  async function fetchIndex(base){
+    try{
+      const res=await fetch('/api/index',{cache:'no-cache'});
+      if(res.ok){ const arr=await res.json(); if(Array.isArray(arr)) return arr.map(x=>({file:String((x&&x.file)||''),rev:(x&&x.rev!=null)?String(x.rev):null})).filter(x=>/\.(md|markdown)$/i.test(x.file)); }
+    }catch(e){}
+    let files=await tryManifest(base); if(!files||!files.length) files=await tryDirectoryListing(base);
+    return (files||[]).map(f=>({file:String(f),rev:null}));
+  }
   function htmlEscape(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
   // Markdown安全描画: marked か DOMPurify が無い/失敗時は生HTMLを注入せずエスケープ表示（XSS防止）
   function renderMd(md){
@@ -1420,7 +1435,7 @@
   const { createApp, ref, computed, reactive, watch } = Vue;
   const app = createApp({
     setup(){
-      const members=ref([]), lastUpdated=ref('-'), error=ref('');
+      const members=ref([]), lastUpdated=ref('-'), error=ref(''), syncing=ref(false);
       const view=ref('list');
       const q=ref(''),fCompany=ref([]),fAssignment=ref([]),fProject=ref([]),groupBy=ref(''),sortBy=ref('company');
       const fRank1=ref(''),fRank2=ref(''),fGrade=ref(''),fCert=ref('');
@@ -1655,9 +1670,10 @@
         const newText=setSection(m.text,name,table);
         try{
           capSaving.value=true;
-          const res=await fetch('/api/members/'+encodeURIComponent(m.file),{method:'PUT',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({content:newText})});
+          const res=await fetch('/api/members/'+encodeURIComponent(m.file),{method:'PUT',headers:{...authHeaders(),'Content-Type':'application/json','X-Base-Rev':(m.rev||'')},body:JSON.stringify({content:newText})});
           capSaving.value=false;
-          if(res.status===200){ await load(); capEdit.value=null; toast('月次稼働を保存しました'); }
+          if(res.status===200){ const j=await res.json().catch(()=>({})); upsertMember(m.file,newText,j.rev); capEdit.value=null; toast('月次稼働を保存しました'); }
+          else if(res.status===412){ capEdit.value=null; await reloadOneFile(m.file); toast('他の人が更新したため最新を取り込みました。もう一度編集してください','error'); }
           else if(res.status===401){ toast('パスワードが違います','error'); editMode.value=false; capEdit.value=null; }
           else if(res.status===404) toast('ファイルが見つかりません','error');
           else toast('保存に失敗しました（'+res.status+'）','error');
@@ -1809,16 +1825,17 @@
             saving.value=true;
             const res=await fetch('/api/members',{method:'POST',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({file:f,content:draft.value})});
             saving.value=false;
-            if(res.status===200){ await load(); editing.value=false; isNew.value=false; selected.value=members.value.find(m=>m.file===f)||null; toast('作成しました'); }
+            if(res.status===200){ const j=await res.json().catch(()=>({})); isNew.value=false; const nm=upsertMember(f,draft.value,j.rev); editing.value=false; selected.value=nm; toast('作成しました'); }
             else if(res.status===409) editError.value='そのファイル名は既に存在します';
             else if(res.status===401){ editError.value='パスワードが違います'; editMode.value=false; }
             else if(res.status===400) editError.value='ファイル名が不正です（.md・スラッシュや記号は不可）';
             else editError.value='保存に失敗しました（'+res.status+'）';
           } else {
-            saving.value=true; const file=selected.value.file;
-            const res=await fetch('/api/members/'+encodeURIComponent(file),{method:'PUT',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({content:draft.value})});
+            saving.value=true; const file=selected.value.file; const baseRev=(selected.value&&selected.value.rev)||'';
+            const res=await fetch('/api/members/'+encodeURIComponent(file),{method:'PUT',headers:{...authHeaders(),'Content-Type':'application/json','X-Base-Rev':baseRev},body:JSON.stringify({content:draft.value})});
             saving.value=false;
-            if(res.status===200){ await load(); editing.value=false; selected.value=members.value.find(m=>m.file===file)||null; toast('保存しました'); }
+            if(res.status===200){ const j=await res.json().catch(()=>({})); upsertMember(file,draft.value,j.rev); editing.value=false; toast('保存しました'); }
+            else if(res.status===412){ await reloadOneFile(file); editError.value='他の人がこのメンバーを更新しました。最新を取り込みました。内容を確認して保存し直してください。'; }
             else if(res.status===401){ editError.value='パスワードが違います'; editMode.value=false; }
             else if(res.status===404) editError.value='ファイルが見つかりません';
             else editError.value='保存に失敗しました（'+res.status+'）';
@@ -1830,8 +1847,9 @@
         const nm=selected.value.name, file=selected.value.file;
         if(!confirm(`「${nm}」を削除します。元に戻せません。よろしいですか?`)) return;
         try{
-          const res=await fetch('/api/members/'+encodeURIComponent(file),{method:'DELETE',headers:authHeaders()});
-          if(res.status===200){ await load(); selected.value=null; editing.value=false; toast('削除しました'); }
+          const res=await fetch('/api/members/'+encodeURIComponent(file),{method:'DELETE',headers:{...authHeaders(),'X-Base-Rev':(selected.value&&selected.value.rev)||''}});
+          if(res.status===200){ removeMemberByFile(file); selected.value=null; editing.value=false; toast('削除しました'); }
+          else if(res.status===412){ await reloadOneFile(file); toast('他の人が更新したため削除を中止しました。最新を確認してください','error'); }
           else if(res.status===401){ editError.value='パスワードが違います'; editMode.value=false; }
           else toast('削除に失敗しました','error');
         }catch(e){ toast('サーバに接続できません','error'); }
@@ -1902,20 +1920,66 @@
         A('会社内階層: 上司→部下の深さ優先', (()=>{ const X={id:'a',name:'A',companySupervisorId:''},Y={id:'b',name:'B',companySupervisorId:'a'},Z={id:'c',name:'C',companySupervisorId:''}; return orderByCompanyHierarchy([Y,Z,X],(p,q)=>p.name.localeCompare(q.name)).map(m=>m.id).join('')==='abc'; })());
         A('会社内階層: 上司不在はルート扱い', (()=>{ const X={id:'a',name:'A',companySupervisorId:'zzz'}; return orderByCompanyHierarchy([X],(p,q)=>0)[0].id==='a'; })());
         A('会社優先＋階層: 会社順→上司→部下（名前より階層優先）', (()=>{ const sup={id:'s',name:'B',company:'NTTデータ',companySupervisorId:''},sub={id:'u',name:'A',company:'NTTデータ',companySupervisorId:'s'},oth={id:'o',name:'A',company:'富士通',companySupervisorId:''}; return orderByCompanyThenHierarchy([sub,oth,sup]).map(m=>m.id).join('')==='suo'; })());
+        A('差分更新ヘルパ存在', typeof upsertMember==='function' && typeof removeMemberByFile==='function' && typeof reloadOneFile==='function' && typeof refresh==='function');
+        A('parseMember 基本解釈', (()=>{ const m=parseMember('zz.md','## 名前（姓）\nZ\n## メールアドレス\nz@z.com'); return m.id==='z@z.com' && m.name==='Z' && m.text.includes('z@z.com'); })());
         const passed=R.filter(r=>r.pass).length;
         console.log(`[selftest] ${passed}/${R.length} passed`, R.filter(r=>!r.pass).map(r=>r.n));
         window.__selftest={passed,total:R.length,failed:R.filter(r=>!r.pass).map(r=>r.n)};
         return window.__selftest;
       }
+      // --- 差分更新（保存・鮮度同期で共用）。配列を空にせず該当1件だけ差し替え、他行のDOM／スクロール位置を保つ ---
+      const parseMember=(file,text)=>{ const m=normalizeMember(parseMarkdown(text),file); m.text=text; return m; };
+      const touchDerived=()=>{ COMPANY_RANK=computeCompanyRank(members.value); lastUpdated.value=new Date().toLocaleTimeString('ja-JP'); };
+      const upsertMember=(file,text,rev)=>{
+        const m=parseMember(file,text); m.rev=(rev!=null)?String(rev):null;
+        const arr=members.value.slice(); const i=arr.findIndex(x=>x.file===file);
+        if(i>=0) arr[i]=m; else arr.push(m);
+        members.value=arr; touchDerived();
+        if(selected.value&&selected.value.file===file) selected.value=m;
+        return m;
+      };
+      const removeMemberByFile=(file)=>{
+        members.value=members.value.filter(x=>x.file!==file); touchDerived();
+        if(selected.value&&selected.value.file===file) selected.value=null;
+      };
+      // 対象1ファイルだけ最新をディスクから取り込む（衝突時の復旧に使用）
+      const reloadOneFile=async(file)=>{
+        try{ const url=`${BASE}${encodeURI(String(file).replace(/\\/g,'/'))}`; const {text,rev}=await fetchTextRev(url); upsertMember(file,text,rev); }
+        catch(e){ if(e&&e.status===404) removeMemberByFile(file); }
+      };
+      // 鮮度同期: 変更/追加/削除されたファイルだけを in-place マージ（画面を作り直さない）。編集中のファイルは触らない
+      const refresh=async()=>{
+        if(syncing.value) return; syncing.value=true;
+        try{
+          const idx=await fetchIndex(BASE); if(!idx.length) return;
+          // サーバが rev 一覧(/api/index)を返さない（＝再起動前の旧サーバ）場合は全件再取得を避けるため同期しない。保存時のローカル差分は rev 無しでも機能する
+          if(!idx.some(it=>it.rev!=null)) return;
+          const editingFile=(editing.value&&selected.value)?selected.value.file:null;
+          const cur=new Map(members.value.map(m=>[m.file,m]));
+          const seen=new Set(idx.map(it=>it.file));
+          const todo=idx.filter(it=>{ if(it.file===editingFile) return false; const ex=cur.get(it.file); return !ex||ex.rev==null||it.rev==null||String(ex.rev)!==String(it.rev); });
+          const removed=members.value.filter(m=>!seen.has(m.file)&&m.file!==editingFile);
+          if(!todo.length&&!removed.length) return;
+          const fetched=await mapPool(todo,16,async(it)=>{ try{ const u=`${BASE}${encodeURI(String(it.file).replace(/\\/g,'/'))}`; const {text,rev}=await fetchTextRev(u); const m=parseMember(it.file,text); m.rev=(rev!=null)?String(rev):it.rev; return m; }catch(e){ return null; } });
+          const valid=fetched.filter(Boolean);
+          if(!valid.length&&!removed.length) return;
+          const byFile=new Map(valid.map(m=>[m.file,m]));
+          const removedSet=new Set(removed.map(m=>m.file));
+          const next=members.value.filter(m=>!removedSet.has(m.file)).map(m=>byFile.get(m.file)||m);
+          for(const m of valid){ if(!next.some(x=>x.file===m.file)) next.push(m); }
+          members.value=next; touchDerived();
+          if(selected.value&&!editing.value){ const s=members.value.find(m=>m.file===selected.value.file); if(s) selected.value=s; }
+        } finally { syncing.value=false; }
+      };
       async function load(){
-        error.value=''; members.value=[];
-        let files=await tryManifest(BASE); if(!files||!files.length) files=await tryDirectoryListing(BASE);
-        if(!files||!files.length){ error.value='Profile ディレクトリが見つかりません。'; return; }
+        error.value='';
+        const idx=await fetchIndex(BASE);
+        if(!idx.length){ members.value=[]; error.value='Profile ディレクトリが見つかりません。'; return; }
         // 並列読み込み（同時16・順序保持）
-        const loaded=await mapPool(files, 16, async(f)=>{
-          const url=`${BASE}${encodeURI(String(f).replace(/\\/g,'/'))}`;
+        const loaded=await mapPool(idx, 16, async(it)=>{
+          const url=`${BASE}${encodeURI(String(it.file).replace(/\\/g,'/'))}`;
           const text=await fetchText(url);
-          const m=normalizeMember(parseMarkdown(text),f); m.text=text; return m;
+          const m=normalizeMember(parseMarkdown(text),it.file); m.text=text; m.rev=it.rev; return m;
         });
         members.value=loaded.filter(Boolean); COMPANY_RANK=computeCompanyRank(members.value); lastUpdated.value=new Date().toLocaleTimeString('ja-JP');
         if(new URLSearchParams(location.search).has('selftest')) runSelfTests();
@@ -1924,8 +1988,12 @@
         try{ rankDefs.value=parseRankDefs(await fetchText('./rank.md')); }catch(e){ rankDefs.value={}; }
       }
       load(); loadRankDefs();
+      // 鮮度同期トリガ: タブ復帰時・ウィンドウフォーカス時に取り込み、表示中は軽量ポーリング（変更分のみ・304主体で安い）
+      document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refresh(); });
+      window.addEventListener('focus',()=>{ refresh(); });
+      setInterval(()=>{ if(document.visibilityState==='visible') refresh(); }, 25000);
 
-      return { members,lastUpdated,error,view,viewTitle,q,fCompany,fAssignment,fProject,fRank1,fRank2,fGrade,fCert,groupBy,sortBy,openGroups,
+      return { members,lastUpdated,error,syncing,refresh,view,viewTitle,q,fCompany,fAssignment,fProject,fRank1,fRank2,fGrade,fCert,groupBy,sortBy,openGroups,
         selected,selectedHtml,peekFull,mbtiRotX,mbtiRotY,
         companyOptions,assignmentOptions,projectOptions,certOptions,filtered,listGroups,orgRoots,projectTrees,companyTrees,mbti3dPlot,mbtiUnmapped,
         advFilterOpen,advOpen,advCount,filterActive,fieldGroups,missingReq,monthlyProjectOptions,peekMonthKeys,peekMonthsExpanded,
