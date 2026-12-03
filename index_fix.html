@@ -99,6 +99,11 @@
   .nv-tree{overflow-x:auto;overflow-y:hidden}
   .nv-tree-inner{position:relative}
   .nv-tree-inner svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+  .nv-orgbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 12px}
+  .nv-seg{display:inline-flex;border:1px solid #e6e5e0;border-radius:8px;overflow:hidden}
+  .nv-seg button{border:0;background:#fff;padding:5px 13px;font-size:12px;cursor:pointer;color:#6b6a65}
+  .nv-seg button.on{background:#37352f;color:#fff}
+  .nv-orgexp{display:inline-flex;gap:6px}
   .nv-node{position:absolute;background:var(--nv-bg);border:1px solid var(--nv-border-strong);border-radius:8px;
     padding:7px 10px;display:flex;align-items:center;gap:9px;cursor:pointer}
   .nv-node:hover{border-color:var(--nv-accent);box-shadow:0 2px 8px rgba(35,131,226,.12)}
@@ -151,10 +156,11 @@
   .nv-mf-row.col>label{width:auto}
   .nv-mf-row select,.nv-mf-in{height:32px;border:1px solid var(--nv-border-strong,#d3d2ce);border-radius:6px;padding:0 8px;font-size:13px;background:#fff;color:var(--nv-text);box-sizing:border-box}
   .nv-mf-row select{flex:1}
-  .nv-mf-period{display:flex;align-items:center;gap:6px;flex:1}
+  .nv-mf-period{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
   .nv-mf-in{width:92px}
   .nv-mf-in.sm{width:70px}
   .nv-mf-in.wide{width:100%}
+  .nv-mf-in.half{flex:1;width:auto;min-width:0}
   .nv-mf-unit{font-size:12px;color:var(--nv-text-3)}
   .nv-mf-actions{margin-top:4px}
   .nv-mf-note{margin-top:12px;font-size:11px;line-height:1.6;color:var(--nv-text-3);border-top:1px solid var(--nv-border);padding-top:10px}
@@ -427,9 +433,20 @@
         <div v-else class="nv-empty">条件に一致するメンバーがいません。</div>
       </div>
 
-      <!-- 組織図: カスケード -->
+      <!-- 組織図: カスケード / コンパクト -->
       <div v-if="view==='org' && members.length" class="nv-card">
-        <cascade-tree :roots="orgRoots" :tag-style="tagStyle" :pick="openPeek"></cascade-tree>
+        <div class="nv-orgbar">
+          <div v-if="orgView==='compact'" class="nv-orgexp">
+            <button class="nv-textbtn" @click="exportOrgSvg">SVG保存</button>
+            <button class="nv-textbtn" @click="exportOrgPng">PNG保存</button>
+          </div>
+          <div class="nv-seg">
+            <button :class="{on:orgView==='detail'}" @click="orgView='detail'">詳細</button>
+            <button :class="{on:orgView==='compact'}" @click="orgView='compact'">コンパクト</button>
+          </div>
+        </div>
+        <cascade-tree v-if="orgView==='detail'" :roots="orgRoots" :tag-style="tagStyle" :pick="openPeek"></cascade-tree>
+        <compact-tree v-else :roots="orgRoots" :tag-style="tagStyle" :pick="openPeek"></compact-tree>
       </div>
 
       <!-- プロジェクト: インデントツリー -->
@@ -531,18 +548,18 @@
       <!-- 案件マッチング: 要件フォーム + 候補者ランキング -->
       <div v-if="view==='match' && members.length" class="nv-match">
         <div class="nv-match-form nv-card">
-          <div class="nv-mf-title">案件要件（その場入力・保存なし）</div>
-          <div class="nv-mf-row"><label>期間</label><div class="nv-mf-period"><input class="nv-mf-in" v-model="mStart" placeholder="2026/12"><span>〜</span><input class="nv-mf-in" v-model="mEnd" placeholder="2027/02"></div></div>
+          <div class="nv-mf-title">案件要件</div>
+          <div class="nv-mf-row"><label>期間</label><div class="nv-mf-period"><input class="nv-mf-in half" v-model="mStart" placeholder="2026/12"><span>〜</span><input class="nv-mf-in half" v-model="mEnd" placeholder="2027/02"></div></div>
           <div class="nv-mf-row"><label>必要工数/月</label><div class="nv-mf-period"><input class="nv-mf-in sm" v-model="mEffort" placeholder="0.5"><span class="nv-mf-unit">人月</span></div></div>
           <div class="nv-mf-row"><label>ランク（一層）</label><select v-model="mRank1"><option value="">指定なし</option><option v-for="o in rankTier1" :key="o" :value="o">{{ o }}</option></select></div>
           <div class="nv-mf-row"><label>ランク（二層）</label><select v-model="mRank2"><option value="">指定なし</option><option v-for="o in rankTier2" :key="o" :value="o">{{ o }}</option></select></div>
           <div class="nv-mf-row"><label>グレード</label><select v-model="mGrade"><option value="">指定なし</option><option v-for="o in rankGrade" :key="o" :value="o">{{ o }}</option></select></div>
           <div v-if="mRank1 && mGrade && rankDefOf(mRank1,mGrade)" class="nv-rankdef nv-rankdef-fl">{{ rankDefOf(mRank1,mGrade) }}</div>
-          <div class="nv-mf-row col"><label>必須資格</label><multi-filter :options="certOptions" v-model="mCerts" placeholder="資格を選択"></multi-filter></div>
-          <div class="nv-mf-row col"><label>業種経験</label><multi-filter :options="industryOptions" v-model="mIndustries" placeholder="業種を選択"></multi-filter></div>
-          <div class="nv-mf-row col"><label>必要技術（カンマ区切り）</label><input class="nv-mf-in wide" v-model="mTechRaw" placeholder="Java, AWS, React" list="nv-skilllist"><datalist id="nv-skilllist"><option v-for="s in skillOptions" :key="s" :value="s"></option></datalist></div>
+          <div class="nv-mf-row col"><label>資格</label><multi-filter :options="certOptions" v-model="mCerts" placeholder="資格を選択"></multi-filter></div>
+          <div class="nv-mf-row col"><label>業界経験</label><multi-filter :options="industryOptions" v-model="mIndustries" placeholder="業界を選択"></multi-filter></div>
+          <div class="nv-mf-row col"><label>キーワード（カンマ区切り）</label><input class="nv-mf-in wide" v-model="mTechRaw" placeholder="Java, AWS, React" list="nv-skilllist"><datalist id="nv-skilllist"><option v-for="s in skillOptions" :key="s" :value="s"></option></datalist></div>
           <div class="nv-mf-actions"><button class="nv-addbtn" @click="resetMatch">クリア</button></div>
-          <div class="nv-mf-note">指定した軸だけで適合度を算出（重み ランク25 / 資格20 / 技術25 / 業種15 / 空き15）。空きは加点要素。技術は各メンバーの「スキル」タグと照合します。</div>
+          <div class="nv-mf-note">指定した軸だけで適合度を算出（重み ランク25 / 資格20 / キーワード25 / 業界15 / 空き15）。空きは加点要素。キーワードは各メンバーの「スキル」タグと照合します。</div>
         </div>
         <div class="nv-match-list">
           <div class="nv-match-head" v-if="matchActive">母集団 {{ members.length }}名 / 条件一致 <b>{{ matchCount }}</b>名 ・ 適合度順</div>
@@ -554,8 +571,8 @@
               <div class="nv-mc-badges">
                 <span v-if="r.parts.rank" class="nv-badge" :class="r.parts.rank.ok?'ok':'ng'">ランク {{ r.parts.rank.text }}</span>
                 <span v-if="r.parts.cert" class="nv-badge" :class="r.parts.cert.ratio>=1?'ok':'ng'">資格 {{ r.parts.cert.n }}/{{ r.parts.cert.d }}</span>
-                <span v-if="r.parts.tech" class="nv-badge" :class="r.parts.tech.ratio>=1?'ok':'ng'">技術 {{ r.parts.tech.n }}/{{ r.parts.tech.d }}</span>
-                <span v-if="r.parts.industry" class="nv-badge" :class="r.parts.industry.ratio>=1?'ok':'ng'">業種 {{ r.parts.industry.n }}/{{ r.parts.industry.d }}</span>
+                <span v-if="r.parts.tech" class="nv-badge" :class="r.parts.tech.ratio>=1?'ok':'ng'">キーワード {{ r.parts.tech.n }}/{{ r.parts.tech.d }}</span>
+                <span v-if="r.parts.industry" class="nv-badge" :class="r.parts.industry.ratio>=1?'ok':'ng'">業界 {{ r.parts.industry.n }}/{{ r.parts.industry.d }}</span>
                 <span v-if="r.parts.avail" class="nv-badge" :class="r.parts.avail.ratio>=1?'ok':'warn'">空き {{ fmt(r.parts.avail.avg) }}/{{ fmt(r.parts.avail.need) }}</span>
               </div>
               <div v-if="r.miss.length" class="nv-mc-miss">不足: {{ r.miss.join(' / ') }}</div>
@@ -813,8 +830,8 @@
                   </div>
                   <div class="nv-erow">
                     <input v-model="ex.role" placeholder="役割" style="flex:1">
-                    <input v-model="ex.industry" placeholder="業種" style="flex:1">
-                    <input v-model="ex.tech" placeholder="使用技術" style="flex:2">
+                    <input v-model="ex.industry" placeholder="業界" style="flex:1">
+                    <input v-model="ex.tech" placeholder="キーワード" style="flex:2">
                   </div>
                 </div>
                 <div v-if="!form.experience.length" class="nv-ehint">（案件経験なし）</div>
@@ -1159,8 +1176,8 @@
         name:String(row['案件名']||row['案件']||row[Object.keys(row)[0]]||'').trim(),
         period:String(row['期間']||'').trim(),
         role:String(row['役割']||row['ロール']||'').trim(),
-        industry:String(row['業種']||'').trim(),
-        tech:String(row['使用技術']||row['技術']||'').trim()
+        industry:String(row['業界']||row['業種']||'').trim(),
+        tech:String(row['キーワード']||row['使用技術']||row['技術']||'').trim()
       })).filter(e=>e.name||e.period||e.role||e.industry||e.tech);
     return v.map(it=>({name:plainText(it),period:'',role:'',industry:'',tech:''})).filter(e=>e.name);
   }
@@ -1432,6 +1449,117 @@
       </div>`
   };
 
+  // 計測用（チップ幅）
+  const _measureCtx=(()=>{ try{ const c=document.createElement('canvas').getContext('2d'); c.font='12px sans-serif'; return c; }catch(e){ return null; } })();
+  function textW12(s){ return _measureCtx?_measureCtx.measureText(String(s||'')).width:String(s||'').length*12; }
+
+  // 組織図コンパクト: 並列メンバー(同じ上位者×配属)を名前チップで束ね、左上→右へ流す純SVG。PPT用にSVG/PNG書き出し可。
+  const CompactTree = {
+    props:['roots','tagStyle','pick'],
+    data(){ return { GUIDE_W:960, GUIDE_H:420 }; },   // 16:7（ヘッダ/フッタ想定）
+    computed:{
+      layout(){
+        const XOFF=6,YOFF=6,OINDENT=22,OVGAP=14,TBH=24,PADX=8,PADTOP=6,PADB=8;
+        const SUBINDENT=22,BOXH=24,GAP=10,MEMGAP=6,MEMVGAP=6,BANDVGAP=8,INROWMAX=820;
+        const gkey=n=> n._asg || (n.member && n.member.assignmentTop) || '';
+        const asgOf=n=> gkey(n)||(n.member&&n.member.company)||'（配属なし）';
+        const sortKids=arr=> arr.slice().sort((a,b)=> gkey(a).localeCompare(gkey(b),'ja') || memberOrder(a.member,b.member));
+        const sortI=arr=> arr.slice().sort((a,b)=> memberOrder(a.member,b.member));
+        const boxW=nm=> Math.max(50, Math.ceil(textW12(nm))+16);
+        // 配属名ごとに1枠へ集約。枠内は「同じ配属内のsupervisor辺」で親子階層をインデント表示。
+        const fmap=new Map();
+        const ensure=a=>{ if(!fmap.has(a)) fmap.set(a,{asg:a,all:[],byId:new Map(),childFrames:[],outer:undefined}); return fmap.get(a); };
+        const walk=(node,parent)=>{ const a=asgOf(node), f=ensure(a);
+          const inst={member:node.member,_id:node._id,parentId:(parent&&asgOf(parent)===a)?parent._id:null,children:[]};
+          f.byId.set(node._id,inst); f.all.push(inst);
+          if(inst.parentId===null && f.outer===undefined) f.outer=parent?asgOf(parent):null;
+          (node.children||[]).forEach(c=>walk(c,node)); };
+        sortKids(this.roots||[]).forEach(r=>walk(r,null));
+        fmap.forEach(f=>{ f.all.forEach(i=>{ if(i.parentId&&f.byId.has(i.parentId)) f.byId.get(i.parentId).children.push(i); });
+          f.roots=f.all.filter(i=>!(i.parentId&&f.byId.has(i.parentId))); });
+        const innerLayout=f=>{
+          const ib=[], ip=[];
+          const leavesOf=i=>sortI(i.children.filter(c=>c.children.length===0));
+          const mgrsOf=i=>sortI(i.children.filter(c=>c.children.length>0));
+          const place=(inst,depth,top)=>{
+            const x=depth*SUBINDENT, rowY=top, lw=boxW(inst.member.name);
+            ib.push({x,y:rowY,w:lw,name:inst.member.name,member:inst.member,lead:true});
+            const leaves=leavesOf(inst); const rowStartX=x+lw+GAP; let mx=rowStartX,my=rowY;
+            leaves.forEach(c=>{ const w=boxW(c.member.name); if(mx>rowStartX&&(mx+w)>(rowStartX+INROWMAX)){mx=rowStartX;my+=BOXH+MEMVGAP;} ib.push({x:mx,y:my,w,name:c.member.name,member:c.member,lead:false}); mx+=w+MEMGAP; });
+            if(leaves.length) ip.push({x1:x+lw,y1:rowY+BOXH/2,x2:rowStartX,y2:rowY+BOXH/2});
+            const contentBottom=Math.max(rowY+BOXH,my+BOXH);
+            const mgrs=mgrsOf(inst); let ct=contentBottom+BANDVGAP; const childTops=[];
+            mgrs.forEach(m=>{ childTops.push(ct); ct=place(m,depth+1,ct)+BANDVGAP; });
+            if(mgrs.length){ const trunkX=x+9,yTop=rowY+BOXH,centers=childTops.map(t=>t+BOXH/2);
+              ip.push({x1:trunkX,y1:yTop,x2:trunkX,y2:Math.max(...centers)});
+              centers.forEach(cy=>ip.push({x1:trunkX,y1:cy,x2:x+SUBINDENT,y2:cy})); }
+            return Math.max(contentBottom, ct-BANDVGAP);
+          };
+          let top=0;
+          const leafRoots=sortI(f.roots.filter(r=>r.children.length===0));
+          const mgrRoots=sortI(f.roots.filter(r=>r.children.length>0));
+          if(leafRoots.length){ let mx=0,my=0;
+            leafRoots.forEach(c=>{ const w=boxW(c.member.name); if(mx>0&&(mx+w)>INROWMAX){mx=0;my+=BOXH+MEMVGAP;} ib.push({x:mx,y:my,w,name:c.member.name,member:c.member,lead:false}); mx+=w+MEMGAP; });
+            top=my+BOXH+BANDVGAP; }
+          mgrRoots.forEach(r=>{ top=place(r,0,top)+BANDVGAP; });
+          const innerW=Math.max(1,...ib.map(b=>b.x+b.w)), innerH=Math.max(1,...ib.map(b=>b.y+BOXH));
+          return {ib,ip,innerW,innerH};
+        };
+        fmap.forEach(f=>{ f.il=innerLayout(f); const tW=Math.ceil(textW12(f.asg))+18;
+          f.boxW=PADX*2+Math.max(f.il.innerW,tW); f.boxH=TBH+PADTOP+f.il.innerH+PADB; });
+        const froots=[];
+        fmap.forEach(f=>{ const p=(f.outer!=null&&fmap.has(f.outer)&&f.outer!==f.asg)?fmap.get(f.outer):null; if(p)p.childFrames.push(f); else froots.push(f); });
+        const seen=new Set();
+        const fin=(f,d)=>{ if(seen.has(f.asg))return; seen.add(f.asg); f.odepth=d; f.childFrames.sort((a,b)=>String(a.asg).localeCompare(String(b.asg),'ja')); f.childFrames.forEach(c=>fin(c,d+1)); };
+        froots.sort((a,b)=>String(a.asg).localeCompare(String(b.asg),'ja')); froots.forEach(r=>fin(r,0));
+        fmap.forEach(f=>{ if(!seen.has(f.asg)){ froots.push(f); fin(f,0);} });
+        const groups=[], boxes=[], paths=[];
+        const placeF=(f,top)=>{ f.fx=XOFF+f.odepth*OINDENT; f.fy=top;
+          groups.push({key:'g#'+f.asg,x:f.fx,y:f.fy,w:f.boxW,h:f.boxH,label:f.asg,tint:f.asg});
+          const ox=f.fx+PADX, oy=f.fy+TBH+PADTOP;
+          f.il.ib.forEach((b,i)=>boxes.push({key:'b#'+f.asg+'#'+i,name:b.name,member:b.member,lead:b.lead,tint:f.asg,x:ox+b.x,y:oy+b.y,w:b.w,h:BOXH}));
+          f.il.ip.forEach(s=>paths.push('M'+(ox+s.x1)+','+(oy+s.y1)+' L'+(ox+s.x2)+','+(oy+s.y2)));
+          let ct=top+f.boxH+OVGAP; const childTops=[];
+          f.childFrames.forEach(cf=>{ childTops.push(ct); ct=placeF(cf,ct)+OVGAP; });
+          if(f.childFrames.length){ const trunkX=f.fx+11,yTop=f.fy+f.boxH,centers=childTops.map(t=>t+TBH/2);
+            paths.push('M'+trunkX+','+yTop+' L'+trunkX+','+Math.max(...centers));
+            centers.forEach(cy=>paths.push('M'+trunkX+','+cy+' L'+(f.fx+OINDENT)+','+cy)); }
+          return Math.max(top+f.boxH, ct-OVGAP);
+        };
+        let top=YOFF; froots.forEach(f=>{ top=placeF(f,top)+OVGAP+6; });
+        const cw=Math.max(0,...groups.map(g=>g.x+g.w))+10, chh=Math.max(0,...groups.map(g=>g.y+g.h))+10;
+        return { groups, boxes, paths, TBH, W:Math.max(cw,this.GUIDE_W), H:Math.max(chh,this.GUIDE_H) };
+      }
+    },
+    methods:{
+      hexA(hex,a){ const h=String(hex||'#999').replace('#',''); const s=h.length===3?h.split('').map(c=>c+c).join(''):h; const n=parseInt(s,16)||0; return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')'; },
+      hText(t){ return this.tagStyle(t).color; },
+      gFill(t){ return this.tagStyle(t).backgroundColor; },
+      gStroke(t){ return this.hexA(this.tagStyle(t).color,0.4); },
+      tbFill(t){ return this.tagStyle(t).color; },
+      tbPath(g){ const r=8,x=g.x,y=g.y,w=g.w,h=24; return 'M'+x+','+(y+h)+' V'+(y+r)+' a'+r+' '+r+' 0 0 1 '+r+',-'+r+' H'+(x+w-r)+' a'+r+' '+r+' 0 0 1 '+r+','+r+' V'+(y+h)+' Z'; },
+      pStroke(b){ return this.hexA(this.tagStyle(b.tint).color, b.lead?0.65:0.28); }
+    },
+    template:`
+      <div v-if="!roots || !roots.length" class="nv-empty">該当データがありません。</div>
+      <div v-else class="nv-tree">
+        <svg id="nvCompactSvg" :width="layout.W" :height="layout.H" :viewBox="'0 0 '+layout.W+' '+layout.H" xmlns="http://www.w3.org/2000/svg">
+          <style>#nvCompactSvg text{font-family:-apple-system,'Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif}</style>
+          <rect x="1" y="1" :width="GUIDE_W-2" :height="GUIDE_H-2" rx="8" fill="none" stroke="#d9d8d2" stroke-width="1" stroke-dasharray="5 5"></rect>
+          <g v-for="g in layout.groups" :key="g.key">
+            <rect :x="g.x" :y="g.y" :width="g.w" :height="g.h" rx="9" :fill="gFill(g.tint)" :stroke="gStroke(g.tint)" stroke-width="1"></rect>
+            <path :d="tbPath(g)" :fill="tbFill(g.tint)"></path>
+            <text :x="g.x+11" :y="g.y+16" font-size="12" font-weight="600" fill="#ffffff">{{ g.label }}</text>
+          </g>
+          <path v-for="(d,i) in layout.paths" :key="'p'+i" :d="d" fill="none" stroke="#cfceca" stroke-width="0.8"></path>
+          <g v-for="b in layout.boxes" :key="b.key" style="cursor:pointer" @click="pick(b.member)">
+            <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="6" fill="none" :stroke="pStroke(b)" :stroke-width="b.lead?1.4:1"></rect>
+            <text :x="b.x+b.w/2" :y="b.y+16" font-size="12" :font-weight="b.lead?600:400" :fill="hText(b.tint)" text-anchor="middle">{{ b.name }}</text>
+          </g>
+        </svg>
+      </div>`
+  };
+
   const { createApp, ref, computed, reactive, watch } = Vue;
   const app = createApp({
     setup(){
@@ -1531,7 +1659,7 @@
         if(req.industries.length){
           const exInd=new Set((m.experience||[]).map(e=>e.industry).filter(Boolean));
           const hit=req.industries.filter(i=>exInd.has(i)); const ratio=hit.length/req.industries.length;
-          parts.industry={n:hit.length,d:req.industries.length,ratio}; wsum+=MATCH_W.industry; acc+=MATCH_W.industry*ratio; if(ratio<1) miss.push('業種');
+          parts.industry={n:hit.length,d:req.industries.length,ratio}; wsum+=MATCH_W.industry; acc+=MATCH_W.industry*ratio; if(ratio<1) miss.push('業界');
         }
         if(req.effort>0){
           const f=freeInPeriod(m,req.keys); const ratio=Math.max(0,Math.min(1,f.avg/req.effort));
@@ -1595,6 +1723,11 @@
       });
 
       const orgRoots=computed(()=>buildOrgRoots(filtered.value));
+      const orgView=ref('detail');
+      function downloadBlob(blob,name){ const a=document.createElement('a'); const u=URL.createObjectURL(blob); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),1500); }
+      function serializeCompact(){ const el=document.getElementById('nvCompactSvg'); if(!el) return null; const cl=el.cloneNode(true); cl.setAttribute('xmlns','http://www.w3.org/2000/svg'); const w=el.width.baseVal.value||el.viewBox.baseVal.width, h=el.height.baseVal.value||el.viewBox.baseVal.height; return {s:new XMLSerializer().serializeToString(cl), w, h}; }
+      function exportOrgSvg(){ const r=serializeCompact(); if(!r){ error.value='コンパクトビューが見つかりません'; return; } const blob=new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n'+r.s],{type:'image/svg+xml;charset=utf-8'}); downloadBlob(blob,'組織図_コンパクト.svg'); }
+      function exportOrgPng(){ const r=serializeCompact(); if(!r){ error.value='コンパクトビューが見つかりません'; return; } const scale=2, img=new Image(); img.onload=()=>{ const cv=document.createElement('canvas'); cv.width=Math.round(r.w*scale); cv.height=Math.round(r.h*scale); const cx=cv.getContext('2d'); cx.setTransform(scale,0,0,scale,0,0); cx.fillStyle='#ffffff'; cx.fillRect(0,0,r.w,r.h); cx.drawImage(img,0,0); cv.toBlob(b=>{ if(b) downloadBlob(b,'組織図_コンパクト.png'); else error.value='PNG変換に失敗しました'; },'image/png'); }; img.onerror=()=>{ error.value='PNG変換に失敗しました'; }; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(r.s); }
       const projectTrees=computed(()=>buildProjectTrees(filtered.value,projVisibleKeys.value,projOnlyActive.value));
       const companyTrees=computed(()=>buildCompanyTrees(filtered.value));
       const mbti3dPlot=computed(()=>buildMbti3d(filtered.value));
@@ -1702,7 +1835,7 @@
         '## 稼働上限','1.0','',
         '## ランク','|一層|二層|グレード|','|---|---|---|','',
         '## 資格','|資格名|','|---|','',
-        '## 過去の案件経験','|案件名|期間|役割|業種|使用技術|','|---|---|---|---|---|','',
+        '## 過去の案件経験','|案件名|期間|役割|業界|キーワード|','|---|---|---|---|---|','',
         '## MBTI','',''
       ].join('\n');
       const draftPreviewHtml=computed(()=>renderMd(draft.value||''));
@@ -1760,7 +1893,7 @@
         const certTable=()=>{ const rs=form.certs.filter(c=>esc(c.name));
           return ['|資格名|','|---|'].concat(rs.map(c=>`|${esc(c.name)}|`)).join('\n'); };
         const expTable=()=>{ const rs=form.experience.filter(e=>esc(e.name)||esc(e.period)||esc(e.role)||esc(e.industry)||esc(e.tech));
-          return ['|案件名|期間|役割|業種|使用技術|','|---|---|---|---|---|'].concat(rs.map(e=>`|${esc(e.name)}|${esc(e.period)}|${esc(e.role)}|${esc(e.industry)}|${esc(e.tech)}|`)).join('\n'); };
+          return ['|案件名|期間|役割|業界|キーワード|','|---|---|---|---|---|'].concat(rs.map(e=>`|${esc(e.name)}|${esc(e.period)}|${esc(e.role)}|${esc(e.industry)}|${esc(e.tech)}|`)).join('\n'); };
         SERIALIZE_ORDER.forEach(k=>{
           if(k==='@photo'){ sec('写真', esc(form.photo)||'default.jpg'); return; }
           if(k==='@assignments'){ sec('配属', asgTable()); return; }
@@ -1995,7 +2128,7 @@
 
       return { members,lastUpdated,error,syncing,refresh,view,viewTitle,q,fCompany,fAssignment,fProject,fRank1,fRank2,fGrade,fCert,groupBy,sortBy,openGroups,
         selected,selectedHtml,peekFull,mbtiRotX,mbtiRotY,
-        companyOptions,assignmentOptions,projectOptions,certOptions,filtered,listGroups,orgRoots,projectTrees,companyTrees,mbti3dPlot,mbtiUnmapped,
+        companyOptions,assignmentOptions,projectOptions,certOptions,filtered,listGroups,orgRoots,orgView,exportOrgSvg,exportOrgPng,projectTrees,companyTrees,mbti3dPlot,mbtiUnmapped,
         advFilterOpen,advOpen,advCount,filterActive,fieldGroups,missingReq,monthlyProjectOptions,peekMonthKeys,peekMonthsExpanded,
         supName,peekAssignments,tagStyle,toggleGroup,resetFilters,onImgErr,openPeek,closePeek,setMbti,rotateMbti,resetMbti,
         editMode,pwOpen,pwInput,pwError,editing,isNew,draft,draftFile,showPreview,editError,saving,toastMsg,toastType,
@@ -2012,6 +2145,7 @@
     }
   });
   app.component('cascade-tree',CascadeTree);
+  app.component('compact-tree',CompactTree);
   app.component('indent-node',IndentNode);
   app.component('multi-filter',MultiFilter);
   app.mount('#app');
