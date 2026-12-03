@@ -116,7 +116,7 @@
 
   /* サイドピーク */
   .nv-overlay{position:fixed;inset:0;background:rgba(15,15,15,.28);z-index:40}
-  .nv-peek{position:fixed;top:0;right:0;height:100%;width:400px;max-width:94vw;background:var(--nv-bg);
+  .nv-peek{position:fixed;top:0;right:0;height:100%;width:600px;max-width:94vw;background:var(--nv-bg);
     border-left:1px solid var(--nv-border);z-index:50;display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(15,15,15,.06)}
   .nv-peek.full{width:860px}
   .nv-peek-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--nv-border);color:var(--nv-text-3);font-size:13px}
@@ -925,7 +925,7 @@
   const RANK_TIER2=['コンサル','設計','導入・構築','運用'];
   const RANK_GRADE=['A','B','C'];
   // 会社の表示優先順（設定層・ここ1行で保守）。この会社はこの順で先頭に固定、残りは人数が多い順、未設定/空は末尾。
-  const COMPANY_ORDER=['NTTデータ','NTTデータアイ'];
+  const COMPANY_ORDER=['NTTデータ','NTTデータ・アイ'];
   // 実順位は読み込み時に computeCompanyRank で算出（人数はデータ依存のため）。COMPANY_ORDER は不在でも先頭に確保。
   let COMPANY_RANK={};
   function computeCompanyRank(list){
@@ -1276,6 +1276,14 @@
     for(const m of list) if(!seen.has(m.id)) out.push(m); // 循環などの取りこぼし防止
     return out;
   }
+  // 会社優先順 → 会社内は「会社上司」の親子階層 → 名前、の全体並び。一覧/要員状況/マッチングで共用。
+  function orderByCompanyThenHierarchy(list){
+    const nameCmp=(a,b)=>String((a&&a.name)||'').localeCompare(String((b&&b.name)||''),'ja');
+    const byCo={}; for(const m of list){ const c=(m.company||'未設定').trim()||'未設定'; (byCo[c]=byCo[c]||[]).push(m); }
+    return Object.keys(byCo).sort(companyCompare).flatMap(c=>orderByCompanyHierarchy(byCo[c],nameCmp));
+  }
+  // 上記並びの id→順位 索引（行オブジェクトの並べ替え用）。
+  function companyOrderIndex(list){ const idx=new Map(); orderByCompanyThenHierarchy(list).forEach((m,i)=>idx.set(m.id,i)); return idx; }
 
   function jitter3d(i){
     if(i===0) return {dx:0,dy:0,dz:0};
@@ -1518,8 +1526,9 @@
       }
       const matchResults=computed(()=>{
         const req=matchReq.value; const rows=members.value.map(m=>scoreMember(m,req));
-        if(rows.some(r=>r.active)) rows.sort((a,b)=>(b.score||0)-(a.score||0)||memberOrder(a.member,b.member));
-        else rows.sort((a,b)=>memberOrder(a.member,b.member));
+        const midx=companyOrderIndex(members.value); const mord=(a,b)=>midx.get(a.member.id)-midx.get(b.member.id);
+        if(rows.some(r=>r.active)) rows.sort((a,b)=>(b.score||0)-(a.score||0)||mord(a,b));
+        else rows.sort(mord);
         return rows;
       });
       const matchCount=computed(()=>matchResults.value.filter(r=>r.score>0).length);
@@ -1549,8 +1558,7 @@
         if(!groupBy.value){
           let flat;
           if(sortBy.value==='company'){
-            const byCo={}; for(const m of filtered.value){ const c=(m.company||'未設定').trim()||'未設定'; (byCo[c]=byCo[c]||[]).push(m); }
-            flat=Object.keys(byCo).sort(companyCompare).flatMap(c=>orderByCompanyHierarchy(byCo[c],memberCmp));
+            flat=orderByCompanyThenHierarchy(filtered.value);
           } else flat=sortMembers(filtered.value);
           return [{key:'_all',name:null,members:flat}];
         }
@@ -1596,9 +1604,10 @@
           const freeSum=Math.round(cells.reduce((s,c)=>s+Math.max(0,c.avail),0)*100)/100;
           return {member:m,cells,freeSum};
         });
-        if(capSort.value==='free') rows.sort((a,b)=>b.freeSum-a.freeSum||memberOrder(a.member,b.member));
-        else if(capSort.value==='busy') rows.sort((a,b)=>a.freeSum-b.freeSum||memberOrder(a.member,b.member));
-        else rows.sort((a,b)=>memberOrder(a.member,b.member));
+        const cidx=companyOrderIndex(filtered.value); const cord=(a,b)=>cidx.get(a.member.id)-cidx.get(b.member.id);
+        if(capSort.value==='free') rows.sort((a,b)=>b.freeSum-a.freeSum||cord(a,b));
+        else if(capSort.value==='busy') rows.sort((a,b)=>a.freeSum-b.freeSum||cord(a,b));
+        else rows.sort(cord);
         return rows;
       });
       // ピークの月次稼働は要員状況ビューと独立（既定で現在月から3ヶ月、展開で12ヶ月）
@@ -1887,11 +1896,12 @@
         A('マッチ: 技術全一致で100', scoreMember(fakeMem,reqT).score===100);
         A('マッチ: 技術半分で50', scoreMember(fakeMem,Object.assign({},reqT,{techs:['Java','Go']})).score===50);
         A('マッチ: 指定なしはnull', scoreMember(fakeMem,{rank:{},rankActive:false,certs:[],techs:[],industries:[],effort:0,keys:[]}).score===null);
-        A('会社順: NTTデータ先頭→アイ→その他', companyCompare('NTTデータ','富士通')<0 && companyCompare('NTTデータ','NTTデータアイ')<0 && companyCompare('NTTデータアイ','富士通')<0);
+        A('会社順: NTTデータ先頭→アイ→その他', companyCompare('NTTデータ','富士通')<0 && companyCompare('NTTデータ','NTTデータ・アイ')<0 && companyCompare('NTTデータ・アイ','富士通')<0);
         A('会社順: 未設定は末尾', companyCompare('富士通','未設定')<0 && companyCompare('NTTデータ','未設定')<0);
         A('会社順: その他は人数の多い順', (()=>{ const L=[{company:'甲'},{company:'甲'},{company:'甲'},{company:'乙'},{company:'乙'},{company:'NTTデータ'}]; const rk=computeCompanyRank(L); return rk['NTTデータ']<rk['甲'] && rk['甲']<rk['乙'] && rk['乙']<rk['未設定']; })());
         A('会社内階層: 上司→部下の深さ優先', (()=>{ const X={id:'a',name:'A',companySupervisorId:''},Y={id:'b',name:'B',companySupervisorId:'a'},Z={id:'c',name:'C',companySupervisorId:''}; return orderByCompanyHierarchy([Y,Z,X],(p,q)=>p.name.localeCompare(q.name)).map(m=>m.id).join('')==='abc'; })());
         A('会社内階層: 上司不在はルート扱い', (()=>{ const X={id:'a',name:'A',companySupervisorId:'zzz'}; return orderByCompanyHierarchy([X],(p,q)=>0)[0].id==='a'; })());
+        A('会社優先＋階層: 会社順→上司→部下（名前より階層優先）', (()=>{ const sup={id:'s',name:'B',company:'NTTデータ',companySupervisorId:''},sub={id:'u',name:'A',company:'NTTデータ',companySupervisorId:'s'},oth={id:'o',name:'A',company:'富士通',companySupervisorId:''}; return orderByCompanyThenHierarchy([sub,oth,sup]).map(m=>m.id).join('')==='suo'; })());
         const passed=R.filter(r=>r.pass).length;
         console.log(`[selftest] ${passed}/${R.length} passed`, R.filter(r=>!r.pass).map(r=>r.n));
         window.__selftest={passed,total:R.length,failed:R.filter(r=>!r.pass).map(r=>r.n)};
